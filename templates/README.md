@@ -8,13 +8,13 @@ Project scaffolding for the task-based agent coding workflow. Copy these files i
 |---|---|
 | `AGENTS.md` | Project knowledge map — directory layout, read-before-start checklist, task start steps, skills table. Agent reads this on project entry. |
 | `kanban.md` | Project kanban board — Backlog + WIP + Completed (recent 5). Co-maintained by human and agent. |
-| `completed-index.md` | Completed-task history skeleton — placed at `.agent/tasks/completed/index.md`. Full log of archived tasks. |
 | `plan.md` | Task plan skeleton — goal, change list, verification approach, per-round execution log. |
 | `journal.md` | Task journal skeleton — raw observations, failures, detours, and a "Pending verification / decisions" list reconciled at handoff. |
-| `handoff.md` | 8-section handoff letter skeleton — produced by `handoff` skill at session interruption. |
 | `MEMORY.md` | Memory index skeleton — judgment index with maintenance rules block (health-check triggers, admission threshold, last-check record). |
 | `PROMPT.md` | Prompt text for cc-switch distribution (opencode global prompt, pi slash command source). |
 | `README.md` | This file — manifest and usage guide. |
+
+> `handoff.md` and `completed/index.md` are produced by skills at runtime, not copied from templates. Their formats live in `skills/handoff/SKILL.md` and `skills/wrap-up/SKILL.md` respectively.
 
 ## Usage
 
@@ -26,9 +26,8 @@ cp -r ~/.agents/agent-workflow/templates/* .agent/
 # Initialize kanban — kanban.md is already copied; add backlog items
 # Initialize memory store
 # (MEMORY.md is already copied; start adding topics as cases are written)
-# Initialize completed index
+# Create completed dir (index.md is created by wrap-up skill at first archival)
 mkdir -p .agent/tasks/completed
-cp ~/.agents/agent-workflow/templates/completed-index.md .agent/tasks/completed/index.md
 
 # Start a task
 mkdir -p .agent/tasks/{jira-id title}/
