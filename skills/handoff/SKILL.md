@@ -59,11 +59,11 @@ See the template below.
 
 ## `handoff.md` template
 
-**Cover at least these eight sections.** Trim by task nature, but **section 3 and the "Unverified" subsection of section 4 are not allowed to be skipped.**
+**Cover at least these eight sections.** Trim by task nature, but **the "Unverified" subsection of section 4 is not allowed to be skipped.**
 
 1. **Baseline** - date, branch, latest commit, whether the worktree has uncommitted changes. Open by reminding the next agent to **establish their own baseline**: the user may work on the same branch and may discard an entire round of agent changes.
 2. **What was done** - conclusion first; use a table for which files changed. **Places deliberately left untouched must also be noted** — otherwise the next agent will "fix" what was an intentional omission from the previous round's trade-off.
-3. **What I got wrong** ⚠️ **not skippable** - item by item: what was wrong, why it was wrong, what was salvaged. This section is **more valuable** than "What was done": the next agent avoids the same pit. If a hard constraint was violated, write explicitly "I violated this round; don't copy me."
+3. **What I got wrong** - if anything went wrong: item by item, what was wrong, why it was wrong, what was salvaged. If the session went smoothly, write "Nothing significant." When present, this section is **more valuable** than "What was done": the next agent avoids the same pit. If a hard constraint was violated, write explicitly "I violated this round; don't copy me."
 4. **Verification status** - two subsections:
    - "Verified": what was verified, how, and what the evidence is.
    - "**Unverified, must be passed on as-is**" ⚠️ **not skippable** - unverified items are **payload that must be forwarded**, not optional notes. For each: what to verify, how, where it is stuck.
