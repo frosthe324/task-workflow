@@ -1,75 +1,98 @@
 # Task-Based Agent Coding Workflow
 
-A reusable, agent-agnostic workflow for AI-assisted coding. Organizes work into tasks, distills experience into project memory, and maintains a global user profile — all through four skills and a set of project scaffolding templates.
+A reusable, agent-agnostic workflow for AI-assisted coding. It organizes work into
+tracked tasks, moves each through a fixed set of phases, distills experience into
+project memory, and archives finished work - all delivered as a single portable skill.
 
 ## What's inside
 
 ```
-skills/              # 4 skills (agent-agnostic, pure markdown)
-├── handoff/         # session interruption handler
-├── wrap-up/         # task completion orchestrator
-├── memory-curation/ # project memory store specialist
-└── user-profile/    # global user profile maintainer
+skills/task-workflow/
+├── SKILL.md          # entry point: the phase state machine and the preflight gate
+├── references/       # phase and role detail, loaded on demand
+│   ├── roles.md               # explorer / implementer / reviewer briefs
+│   ├── plan-phase.md
+│   ├── execute-phase.md
+│   ├── verify-phase.md
+│   ├── submit-phase.md
+│   ├── wrap-up.md
+│   ├── handoff-notes.md
+│   ├── knowledge.md           # project memory store maintenance
+│   └── user-profile.md        # global user profile maintenance
+└── assets/           # project scaffolding templates (copied into a project)
+    ├── AGENTS.md
+    ├── kanban.md
+    ├── plan.md
+    ├── journal.md
+    ├── review.md
+    ├── MEMORY.md
+    └── completed-index.md
 
-templates/           # 9 project scaffolding files
-├── AGENTS.md        # project knowledge map skeleton
-├── PROMPT.md        # prompt text for cc-switch / global prompt distribution
-├── README.md        # template manifest
-├── kanban.md        # project kanban board skeleton
-├── completed-index.md # completed-task history skeleton
-├── plan.md          # task plan skeleton
-├── journal.md       # task journal skeleton
-├── handoff.md       # 8-section handoff letter skeleton
-└── MEMORY.md        # memory index skeleton
-
-locales/zh/          # Chinese variant (mirrors skills/ + templates/)
+locales/zh/           # Chinese variant, mirroring skills/task-workflow/
 ```
 
-## Skills
+## The phases
 
-| Skill | Trigger | Produces |
+```
+Plan -> [preflight] -> Execute -> Verify -> Submit -> (In Review) -> Wrap-up
+```
+
+| Phase | What happens | Artifact |
 |---|---|---|
-| `handoff` | session about to end, task unfinished | `handoff.md` |
-| `wrap-up` | task validated and finished | memory cases + profile updates + archived dir + kanban update |
-| `memory-curation` | delegated by wrap-up, or standalone | case + MEMORY.md index |
-| `user-profile` | delegated by wrap-up, or standalone | `~/.agents/user-profile.md` updates |
+| **Plan** | clarify with the human, decide whether to explore, explore if needed, draft and finalize the plan. No project code is touched. | `plan.md` |
+| **Preflight** | the gate into Execute: repository present, worktree clean, branch in place, plan finalized. | - |
+| **Execute** | implement the finalized plan and run its tests. | code + journal |
+| **Verify** | independent review against the plan's acceptance steps. | `review.md` |
+| **Submit** | commit, push, open the merge request. | MR link (journal) |
+| **In Review** | asynchronous; the human reviews the merge request. Tracked on the board. | - |
+| **Wrap-up** | distill experience into memory, archive the task. | memory + archive |
+
+Phases are **re-enterable**; there are no hardcoded back-edges. When work must be
+redone, the coordinator picks the earliest phase that needs revision.
+
+## The roles
+
+The main agent is the **coordinator** and the only interface to the human. It may
+delegate to three roles, each defined as a brief (not an agent definition):
+
+| Role | Purpose | Write scope |
+|---|---|---|
+| explorer | gather plan-ready context | read-only |
+| implementer | implement the plan | project code |
+| reviewer | independent verification | read-only |
+
+Small tasks may be done entirely by the coordinator; the workflow is scalable.
 
 ## Quick start
 
 ### Adopt in a new project
 
 ```bash
-cp -r templates/* .agent/
-# Edit .agent/AGENTS.md — fill in project name, add project-specific conventions
+cp skills/task-workflow/assets/* .agent/
+# Edit .agent/AGENTS.md - fill in the project name, add project-specific conventions
 ```
 
-### Install skills for agent discovery
+### Install the skill for agent discovery
 
-Skills are pure markdown. Any agent that can read files can consume them. For opencode/cc-switch:
-
-```bash
-# Copy to opencode skill discovery path
-for s in handoff wrap-up memory-curation user-profile; do
-  mkdir -p ~/.agents/skills/$s
-  cp skills/$s/SKILL.md ~/.agents/skills/$s/SKILL.md
-done
-```
-
-### Distribute prompt text
-
-`templates/PROMPT.md` is a self-contained prompt fragment for cc-switch or manual AGENTS.md editing. For pi, it can be wrapped as a slash command with a frontmatter block.
+Copy `skills/task-workflow/` into your agent's skill discovery path. A skill is a
+directory containing `SKILL.md` plus bundled files; any agent that can read files can
+use it. Consult your agent's documentation for where skills are discovered.
 
 ## Agent-agnostic design
 
-- No hard tool names — skills say "invoke via the host agent's skill mechanism; if unavailable, read SKILL.md"
-- No `allowed-tools` frontmatter — works with any agent
-- Portable scripts — uses `rg` (ripgrep), cross-platform
-- VCS-agnostic — git baseline check has non-git fallback
-- Pure markdown — any agent that reads files can use it
+- **No hard tool names.** The skill describes capabilities, not tools. Delegation,
+  exploration, and review are roles and output contracts; how an isolated context is
+  provided is the host agent's concern.
+- **Roles are briefs, not agent definitions.** No dependency on any vendor's
+  sub-agent format.
+- **Pure Markdown + templates.** Artifacts are plain files; the store is a directory
+  tree.
+- **Portable scripts.** Where the workflow uses shell, it uses cross-platform tools.
+- **VCS-agnostic.** The preflight gate has a documented non-repository path.
 
 ## Language
 
-English is the default. Chinese variant in `locales/zh/`.
+English is the default. A Chinese variant mirrors the skill in `locales/zh/`.
 
 ## License
 
