@@ -57,11 +57,18 @@ my first action?** If not, don't write it.
 
 ### Where to write
 
-Project cases **always go into the repo's `.agent/memory/`**, never the global memory
-directory. These memories are project assets - they must travel with the repo, be
-reviewable, and be readable by future agents and collaborators. Putting them globally
-is hoarding. The global directory only holds the user profile (see
-`user-profile.md`).
+Project cases are **bound to the project**, not to the machine. Write them under
+`.agent/memory/` in the project they came from: a case about this project is only
+useful to whoever works on this project, so it belongs where that project can carry it.
+
+How that directory is stored is the project's decision, not this skill's. Whether
+`.agent/memory/` is committed, ignored, or kept somewhere else depends on what the
+project wants - record the choice in the project's `.agent/AGENTS.md` so the next
+agent does not have to guess. Where the store is not under version control, a case is
+local to this checkout; say so when it matters.
+
+Do not put project cases in the global memory directory. It holds only the user
+profile (see `user-profile.md`).
 
 ### File and structure
 
@@ -119,10 +126,10 @@ coding spec), `fixed & verified`, `overturned`. Valid-by-default cases get no st
 layer are not out of sync. The wrap-up phase also runs this section.
 
 **Order cannot be reversed - establish baseline first.** The `.agent/` tracking line
-cuts across the same set of collaboration documents: `memory/` is typically tracked
-and **varies with the branch**, while `handoff notes` etc. may be untracked and **do
-not vary with the branch**. Standing on an unmerged-branch baseline, the two can
-mismatch into **phantom absences**.
+cuts across documents with different tracking states: `memory/` may be tracked and
+**varies with the branch**, while `handoff notes` etc. may be untracked and **do not
+vary with the branch**. Standing on an unmerged-branch baseline, the two can mismatch
+into **phantom absences**.
 
 ```bash
 git log --oneline -5 && git status --short      # <- step one, not skippable. Non-git repos: skip and note current VCS state.

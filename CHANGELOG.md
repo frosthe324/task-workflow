@@ -3,6 +3,18 @@
 Notable changes to the `task-workflow` skill. This repository distributes a single
 skill; `README.md` describes what it contains and how to install it.
 
+## [Unreleased]
+
+### Changed
+
+- `references/knowledge.md`: project memory is now described as **bound to the
+  project** rather than stored in whatever way this skill prescribes. Whether
+  `.agent/memory/` is committed, ignored, or kept elsewhere is that project's
+  decision, and the choice belongs in the project's `.agent/AGENTS.md` so the next
+  agent need not guess. The wording previously required cases to "travel with the
+  repo" and be reviewable, which dictated storage policy to the user. The self-check's
+  baseline note no longer asserts that `memory/` is typically tracked.
+
 ## [1.0.0] - 2026-10-28
 
 First tagged version, covering the whole converging series (`46a8a99`, `eed824e`,
