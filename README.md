@@ -74,9 +74,25 @@ cp skills/task-workflow/assets/* .agent/
 
 ### Install the skill for agent discovery
 
-Copy `skills/task-workflow/` into your agent's skill discovery path. A skill is a
-directory containing `SKILL.md` plus bundled files; any agent that can read files can
-use it. Consult your agent's documentation for where skills are discovered.
+```bash
+node scripts/install.mjs --dry-run   # show what would happen
+node scripts/install.mjs             # install or refresh, and retire superseded copies
+node scripts/install.mjs --check     # verify: one copy, no drift
+```
+
+The single install path is `~/.agents/skills/task-workflow/`. It is the
+vendor-neutral Agent Skills location, so agents other than the one you happen to be
+using discover it too. A skill is a directory containing `SKILL.md` plus bundled
+files; any agent that can read files can use it. Consult your agent's documentation
+for where it discovers skills.
+
+**Install it once, from one path.** The same skill found under two discovery paths is
+a name collision, not redundancy. `--check` fails if a second copy exists.
+
+**There is one skill here, not five.** Memory maintenance, the user profile, handoff
+notes and wrap-up are `references/` inside `task-workflow`; do not install them
+separately. `scripts/install.mjs` retires those older standalone copies into
+`~/.agents/skill-backups/` if it finds them.
 
 ## Agent-agnostic design
 
@@ -96,4 +112,6 @@ English is the default. A Chinese variant mirrors the skill in `locales/zh/`.
 
 ## License
 
-MIT
+MIT - see [`LICENSE`](LICENSE).
+
+Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
