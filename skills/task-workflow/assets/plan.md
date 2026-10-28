@@ -3,7 +3,6 @@
 > Jira: {link, if any}
 > Created: {yyyy-MM-dd}
 > Status: draft | final        <!-- Execute may not start until this reads "final" -->
-> Phase: Plan
 
 ## Goal
 
@@ -11,7 +10,10 @@
 
 ## Change list
 
-{concrete steps, each naming the files/symbols it touches}
+<!-- One line per step. IDs are stable; the journal references them. Execute follows
+     dependency order, not ID values. -->
+- [ ] T1 - {task} - files: `{path}` - depends: -
+- [ ] T2 - {task} - files: `{path}` - depends: T1
 
 ## Tests
 
@@ -19,14 +21,18 @@
 
 ## Acceptance steps
 
-<!-- Numbered, each independently verifiable. The verify phase checks these one by one. -->
-1. {acceptance step}
-2. {acceptance step}
+<!-- Numbered and independently verifiable. Behavioural steps use Given/When/Then;
+     other work (metrics, static/config/docs checks) states a measurable assertion.
+     Each step names its verification method and expected outcome, so Verify can
+     pass/fail it. A plan with no verifiable acceptance steps is not ready to finalize. -->
+1. Given {precondition}, when {action}, then {observable outcome} - verify by {method}.
+2. {assertion} - verify by {method} - expect {outcome}.
 
-## Execution log
+## Spec delta (optional)
 
-<!-- Filled during Execute. One block per round; note where execution diverged from the plan. -->
-
-### {yyyy-MM-dd} Round {N}
-
-{what was done}
+<!-- Only when this task changes durable behaviour or standards the project documents
+     elsewhere. Descriptive notation for this task record; it triggers no automatic
+     promotion or separate write-back. Delete this section if not needed. -->
+- ADDED: {new behaviour or rule}
+- MODIFIED: {old -> new}
+- REMOVED: {what is dropped, and why}

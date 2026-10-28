@@ -14,7 +14,7 @@ Deliverables, not dialogue: every phase leaves an artifact on disk.
 ## Task layout
 
     .agent/tasks/{jira-id title}/     # or {yyyy-MM-dd title} when there is no Jira
-    ├── plan.md      # plan, acceptance criteria, execution log, status
+    ├── plan.md      # plan, acceptance criteria (the journal owns live phase and evidence)
     ├── journal.md   # the coordinator's live record (see Journal sections)
     └── review.md    # verdicts from the verify phase
 
@@ -119,11 +119,19 @@ Templates live in `assets/`; copy them into the task directory, do not edit them
     assets/AGENTS.md   assets/kanban.md   assets/plan.md   assets/journal.md
     assets/review.md   assets/MEMORY.md   assets/completed-index.md
 
-Phase and role detail lives in `references/` and is read on demand:
+References live in `references/` and are read only when the situation calls for it:
 
-    references/roles.md           references/plan-phase.md      references/execute-phase.md
-    references/verify-phase.md    references/submit-phase.md    references/wrap-up.md
-    references/handoff-notes.md   references/knowledge.md       references/user-profile.md
+| Read this | When |
+|---|---|
+| `references/plan-phase.md` | entering Plan |
+| `references/execute-phase.md` | entering Execute |
+| `references/verify-phase.md` | entering Verify |
+| `references/submit-phase.md` | entering Submit |
+| `references/wrap-up.md` | entering Wrap-up |
+| `references/roles.md` | about to fill the explorer, implementer, or reviewer role |
+| `references/knowledge.md` | writing or retrieving project memory (at wrap-up, or a memory query) |
+| `references/user-profile.md` | updating the global user profile |
+| `references/handoff-notes.md` | a session is ending with the task unfinished |
 
 ## Session end
 

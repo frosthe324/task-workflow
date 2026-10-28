@@ -3,3 +3,9 @@
 skill-backups/
 .DS_Store
 Thumbs.db
+
+# Local evaluation workspace for the task-workflow skill.
+# Regenerated on demand by the controller scripts; never part of a commit.
+skills/task-workflow-workspace/
+
+/.agent/

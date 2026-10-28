@@ -51,6 +51,7 @@ under the journal's `## Findings` section.
 
 **Output contract.**
 - What was done, and which files changed.
+- Which change-list task IDs (`T1`, `T2`, ...) are complete.
 - The exact tests/commands run and their results (this is the verification evidence).
 - Where implementation diverged from the plan, and why.
 - Anything left unfinished.
@@ -71,14 +72,23 @@ to `review.md`.
 implementer's evidence. Not the implementer's reasoning.
 
 **Do.**
-- Check the code against each acceptance step in the plan.
+- Check the code against each acceptance step, by the verification method it states
+  (Given/When/Then or a measurable assertion).
+- Check acceptance coverage for substantive changes. Unchanged behavior may reuse
+  existing regression checks without a new implementation task.
 - Independently confirm the test evidence (re-run where practical).
 - Look for bugs, security issues, and code smells introduced by the change.
 
-**Output contract.** For **every** acceptance step in the plan: a verdict of
-`pass` / `fail` / `untested`, with evidence. Then:
+**Output contract.** For **every** acceptance step in the plan, keyed by its number:
+a verdict of `pass` / `fail` / `untested`, with evidence. `untested` is not a pass.
+Classify the acceptance behavior, not merely the verifier process: `fail` means an
+observed mismatch in that behavior. If an unavailable environment or other unmet
+prerequisite prevents exercising it, use `untested`, even if the verifier exits
+nonzero. Then:
 - Code issues, with paths and line numbers.
-- Gaps in the plan itself (acceptance steps that cannot be verified as written).
+- Gaps in the plan itself (acceptance steps that cannot be verified as written, by
+  acceptance number). Do not report missing task IDs as gaps for already-satisfied,
+  unchanged behavior. Tasks and acceptance steps need not map one-to-one.
 
 **Must not.** Fix the code, approve its own suggestions as done, or accept the
 implementer's summary as evidence.

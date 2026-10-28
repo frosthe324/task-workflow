@@ -12,7 +12,7 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 ## 任务布局
 
     .agent/tasks/{jira-id title}/     # 无 Jira 时为 {yyyy-MM-dd title}
-    ├── plan.md      # 计划、验收标准、执行记录、状态
+    ├── plan.md      # 计划、验收标准（实时阶段与证据由 journal 承载）
     ├── journal.md   # coordinator 的实时记录（见「Journal 分段」）
     └── review.md    # 验证阶段的结论
 
@@ -99,11 +99,19 @@ coordinator 是主 agent，没有 brief。要担任某角色，把其 brief 连�
     assets/AGENTS.md   assets/kanban.md   assets/plan.md   assets/journal.md
     assets/review.md   assets/MEMORY.md   assets/completed-index.md
 
-阶段与角色的细节在 `references/`，按需读取：
+引用在 `references/`，只在情境需要时读取：
 
-    references/roles.md           references/plan-phase.md      references/execute-phase.md
-    references/verify-phase.md    references/submit-phase.md    references/wrap-up.md
-    references/handoff-notes.md   references/knowledge.md       references/user-profile.md
+| 读这个 | 何时 |
+|---|---|
+| `references/plan-phase.md` | 进入 Plan |
+| `references/execute-phase.md` | 进入 Execute |
+| `references/verify-phase.md` | 进入 Verify |
+| `references/submit-phase.md` | 进入 Submit |
+| `references/wrap-up.md` | 进入 Wrap-up |
+| `references/roles.md` | 即将担任 explorer / implementer / reviewer 角色 |
+| `references/knowledge.md` | 写入或检索项目记忆（收尾时，或一次记忆查询） |
+| `references/user-profile.md` | 更新全局用户画像 |
+| `references/handoff-notes.md` | 会话在任务未完成时结束 |
 
 ## 会话结束
 

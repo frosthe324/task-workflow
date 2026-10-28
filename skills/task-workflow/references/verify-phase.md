@@ -11,20 +11,22 @@ Artifact: `review.md`.
    the journal entry **degraded (no independent reviewer)**.
    Trivial changes (docs, typos) may skip an independent review only with that mark.
 2. Give the reviewer the finalized `plan.md`, the changed files or diff, and the
-   implementer's evidence. Do not give it the implementer's reasoning.
+   implementer's evidence. Do not give it the implementer's reasoning. Each acceptance
+   step states its verification method and expected outcome - the reviewer judges
+   against that, not against the implementer's summary.
 3. Write `review.md` per the contract below.
 
 ## `review.md` contract
 
-For **every** acceptance step in the plan, one line:
+For **every** acceptance step in the plan, one line keyed by its number, so it maps back:
 
-    - [ ] <step> - pass | fail | untested - <evidence>
+    - [ ] <n>. <step> - pass | fail | untested - <evidence>
 
-Then:
+`untested` is not a pass. Then:
 
 - **Code issues** - bugs, security, smells, with paths and line numbers.
-- **Plan gaps** - acceptance steps that cannot be verified as written. A gap is a
-  plan defect, not an implementation defect.
+- **Plan gaps** - acceptance steps that cannot be verified as written, referencing the
+  acceptance number. A gap is a plan defect, not an implementation defect.
 
 ## On failure
 
