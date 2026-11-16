@@ -35,7 +35,7 @@
 - 特定主题的当前状态、会过期的数字 - 写到项目约定定义的主题快照文件中（如果有）。
 - 代码结构、改了哪些文件、VCS 历史能告诉你的东西 - 仓库自己会记住。
 - 只对当前任务有效的临时约定 - 留在 `journal.md` 中。
-- 与用户相关但与项目无关的偏好和习惯 - 写到 [`~/.agents/user-profile.md`](user-profile.md)，不是项目记忆。
+- 与用户相关但与项目无关的偏好和习惯 - 写到 [`~/.agent/user-profile.md`](user-profile.md)，不是项目记忆。
 
 拿不准时，问自己：**三个月后，类似情况下，这条会改变我的第一个动作吗？** 如果不会，别写。
 
@@ -216,6 +216,6 @@ rg -rho --no-ignore "memory/20[0-9][0-9][^)]*\.md" .agent/tasks/ 2>/dev/null \
 
 - [`wrap-up.md`](wrap-up.md) - 任务收尾阶段，本引用的调用方。经验如何分拣、任务目录如何归档 - 全在那里。
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - 判断索引，唯一入口。其末尾的 "Maintenance rules" 章节是本文件的精简版。
-- `~/.agents/user-profile.md` - 全局用户档案；开始任务前读取（按 `user-profile.md` 维护）。
+- `~/.agent/user-profile.md` - 全局用户档案；开始任务前读取（按 `user-profile.md` 维护）。
 - `.agent/tasks/{task}/journal.md` - 收尾时读取的过程草稿；本引用的**输入**。
 - [`.agent/AGENTS.md`](/.agent/AGENTS.md) - 项目知识地图，说明各类上下文存放位置。新项目可从 `assets/AGENTS.md` 复制骨架。

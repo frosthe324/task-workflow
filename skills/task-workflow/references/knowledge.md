@@ -50,7 +50,7 @@ What is worth writing: **reusable lessons, key trade-offs, judgment methods.** D
 - Topic-specific current state, numbers that will expire - write to whatever topic-snapshot file the project convention defines (if any).
 - Code structure, which files changed, things VCS history can tell you - the repo remembers itself.
 - Temporary conventions that only hold for this task - leave them in `journal.md`.
-- User-related but project-agnostic preferences and habits - write to [`~/.agents/user-profile.md`](user-profile.md), not project memory.
+- User-related but project-agnostic preferences and habits - write to [`~/.agent/user-profile.md`](user-profile.md), not project memory.
 
 When stuck, ask: **three months from now, in a similar situation, will this change
 my first action?** If not, don't write it.
@@ -312,7 +312,7 @@ do not need to wait.
   How experience is triaged and the task dir is archived - all there.
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - judgment index, the sole
   entry point. Its trailing "Maintenance rules" section is a condensed version of this file.
-- `~/.agents/user-profile.md` - global user profile; read before starting a task
+- `~/.agent/user-profile.md` - global user profile; read before starting a task
   (maintained per `user-profile.md`).
 - `.agent/tasks/{task}/journal.md` - the process draft read during wrap-up; this
   reference's **input**.

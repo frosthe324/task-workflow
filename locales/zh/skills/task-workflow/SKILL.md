@@ -26,7 +26,7 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 
 1. 读 `.agent/kanban.md`，取选定的任务，Backlog -> WIP。
    若任务不在看板上，请人类补一条 - 不要自己加。
-2. 读 `~/.agents/user-profile.md` 和 `.agent/memory/MEMORY.md`。
+2. 读 `~/.agent/user-profile.md` 和 `.agent/memory/MEMORY.md`。
 3. 创建 `.agent/tasks/{task}/`，把 `assets/plan.md` 和 `assets/journal.md` 复制进去。
 4. 从 **Plan** 阶段进入状态机。
 

@@ -21,7 +21,7 @@
 | journal 里有什么 | 归到哪里 |
 |---|---|
 | 可复用的跨任务判断、权衡、方法 | `.agent/memory/` 案例 -> `references/knowledge.md` |
-| 与用户相关但与项目无关的偏好 | `~/.agents/user-profile.md` -> `references/user-profile.md` |
+| 与用户相关但与项目无关的偏好 | `~/.agent/user-profile.md` -> `references/user-profile.md` |
 | 仅对本任务有效的临时约定 | 留在 journal |
 | 代码结构、改了哪些文件、VCS 历史 | 哪里都不去 - 仓库自己会记住 |
 

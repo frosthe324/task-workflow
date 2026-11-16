@@ -23,7 +23,7 @@ sequences) are what give a judgment its bite, and recall cannot reproduce them.
 | What is in the journal | Where it goes |
 |---|---|
 | Reusable cross-task judgments, trade-offs, methods | `.agent/memory/` case -> `references/knowledge.md` |
-| User-related, project-agnostic preferences | `~/.agents/user-profile.md` -> `references/user-profile.md` |
+| User-related, project-agnostic preferences | `~/.agent/user-profile.md` -> `references/user-profile.md` |
 | Temporary conventions, only this task | Leave in the journal |
 | Code structure, changed files, VCS history | Nowhere - the repo remembers itself |
 

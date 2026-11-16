@@ -3,7 +3,7 @@
 > Absorbed from the former `user-profile` skill. Content unchanged; only
 > cross-references were repointed at this skill's files.
 
-The user profile lives in a single file: `~/.agents/user-profile.md`. Shared across
+The user profile lives in a single file: `~/.agent/user-profile.md`. Shared across
 projects, it records only content **related to the user but project-agnostic**.
 
 ## Why a single global file
@@ -74,7 +74,7 @@ appears - same root as the memory case "single-instance suppression".
 ## When to read
 
 The convention is written into the project `.agent/AGENTS.md` template: an agent reads
-`~/.agents/user-profile.md` before starting a task or when entering a project. This
+`~/.agent/user-profile.md` before starting a task or when entering a project. This
 reference only governs writing; reading is a convention behavior, not repeated here.
 
 ---
@@ -82,7 +82,7 @@ reference only governs writing; reading is a convention behavior, not repeated h
 ## Related files
 
 - [`wrap-up.md`](wrap-up.md) - delegates here at task close to update the profile.
-- `~/.agents/user-profile.md` - the profile itself, globally unique.
+- `~/.agent/user-profile.md` - the profile itself, globally unique.
 - [`knowledge.md`](knowledge.md) - project judgments go there; division of labor with
   this profile.
 - `assets/AGENTS.md` - project template containing the convention to read the profile.

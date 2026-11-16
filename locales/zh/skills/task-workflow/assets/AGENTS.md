@@ -21,7 +21,7 @@
 
 ## 开始前先读
 
-1. `~/.agents/user-profile.md` - 全局用户画像
+1. `~/.agent/user-profile.md` - 全局用户画像
 2. `.agent/kanban.md` - 看板（当前工作状态）
 3. `.agent/memory/MEMORY.md` - 项目判据
 4. 本文件

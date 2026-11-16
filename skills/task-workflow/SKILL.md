@@ -28,7 +28,7 @@ Tasks are created by the human on the board. The coordinator never invents one.
 
 1. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
    If it is not on the board, ask the human to add it - do not add it yourself.
-2. Read `~/.agents/user-profile.md` and `.agent/memory/MEMORY.md`.
+2. Read `~/.agent/user-profile.md` and `.agent/memory/MEMORY.md`.
 3. Create `.agent/tasks/{task}/`; copy `assets/plan.md` and `assets/journal.md` in.
 4. Enter the state machine at **Plan**.
 

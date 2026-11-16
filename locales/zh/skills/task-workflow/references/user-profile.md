@@ -2,7 +2,7 @@
 
 > 由原先的 `user-profile` skill 收编而来。内容不变；仅将交叉引用重新指向本 skill 的文件。
 
-用户档案存放在单个文件中：`~/.agents/user-profile.md`。跨项目共享，仅记录**与用户相关但与项目无关**的内容。
+用户档案存放在单个文件中：`~/.agent/user-profile.md`。跨项目共享，仅记录**与用户相关但与项目无关**的内容。
 
 ## 为什么用单一全局文件
 
@@ -57,13 +57,13 @@
 
 ## 何时读取
 
-约定已写入项目 `.agent/AGENTS.md` 模板：agent 在开始任务或进入项目时读取 `~/.agents/user-profile.md`。本引用仅管写入；读取是约定行为，此处不再重复。
+约定已写入项目 `.agent/AGENTS.md` 模板：agent 在开始任务或进入项目时读取 `~/.agent/user-profile.md`。本引用仅管写入；读取是约定行为，此处不再重复。
 
 ---
 
 ## 相关文件
 
 - [`wrap-up.md`](wrap-up.md) - 任务收尾时委托本引用更新用户档案。
-- `~/.agents/user-profile.md` - 档案本身，全局唯一。
+- `~/.agent/user-profile.md` - 档案本身，全局唯一。
 - [`knowledge.md`](knowledge.md) - 项目判断写那里；与本档案分工。
 - `assets/AGENTS.md` - 项目模板，包含读取用户档案的约定。

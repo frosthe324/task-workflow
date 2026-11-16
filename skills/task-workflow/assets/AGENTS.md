@@ -23,7 +23,7 @@ file declares project-specific structure and conventions.
 
 ## Read before starting
 
-1. `~/.agents/user-profile.md` - global user profile
+1. `~/.agent/user-profile.md` - global user profile
 2. `.agent/kanban.md` - the board (current work status)
 3. `.agent/memory/MEMORY.md` - project judgments
 4. This file
