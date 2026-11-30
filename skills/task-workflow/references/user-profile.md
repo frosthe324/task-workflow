@@ -1,17 +1,29 @@
-# Global User Profile
+# User Profile
 
-> Absorbed from the former `user-profile` skill. Content unchanged; only
-> cross-references were repointed at this skill's files.
+> Absorbed from the former `user-profile` skill. Cross-references were repointed at
+> this skill's files. The fixed machine-wide location has since been replaced by a
+> project declaration, so this reference no longer assumes one path or one shared file.
 
-The user profile lives in a single file: `~/.agent/user-profile.md`. Shared across
-projects, it records only content **related to the user but project-agnostic**.
+The user profile lives in one configured file whose path the project declares in its
+`.agent/AGENTS.md`. It records only content **related to the user but
+project-agnostic**.
 
-## Why a single global file
+## Why a single file
 
 The same user's preferences are consistent across projects (communication style,
 decision taste, environment habits). Duplicating them into each project's memory is
-both hoarding and drift. Project memory handles project judgments; the user profile
-lives globally so any agent in any project can read it before starting a task.
+both hoarding and drift. Project memory handles project judgments; the profile keeps
+the user-level part once, so an agent reads one file instead of reconstructing
+preferences per project.
+
+Where that file lives and whether it is shared are independent choices the project
+makes: a location outside the repository or a file inside it, either way, and sharing
+across projects is optional. This skill fixes neither. Relative paths resolve from the
+repository root; `~` follows the host's home-directory convention.
+
+No declared path, or an unfilled placeholder: skip the profile and, once the task
+records exist, note the skip in the journal. Never create a profile implicitly, and
+never guess a filesystem location.
 
 ## When to write
 
@@ -73,16 +85,17 @@ appears - same root as the memory case "single-instance suppression".
 
 ## When to read
 
-The convention is written into the project `.agent/AGENTS.md` template: an agent reads
-`~/.agent/user-profile.md` before starting a task or when entering a project. This
-reference only governs writing; reading is a convention behavior, not repeated here.
+The project `.agent/AGENTS.md` template carries the declaration: an agent reads the
+declared profile before starting a task or when entering a project. This reference
+only governs writing; reading is a convention behavior, not repeated here.
 
 ---
 
 ## Related files
 
 - [`wrap-up.md`](wrap-up.md) - delegates here at task close to update the profile.
-- `~/.agent/user-profile.md` - the profile itself, globally unique.
+- the user profile file itself, at the location `.agent/AGENTS.md` declares - only a
+  configured file, no built-in default.
 - [`knowledge.md`](knowledge.md) - project judgments go there; division of labor with
   this profile.
-- `assets/AGENTS.md` - project template containing the convention to read the profile.
+- `assets/AGENTS.md` - project template containing the declaration to read the profile.

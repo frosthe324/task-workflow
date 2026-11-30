@@ -1,7 +1,8 @@
 # Project Memory Store Maintenance
 
-> Absorbed from the former `memory-curation` skill. Content unchanged; only
-> cross-references were repointed at this skill's files.
+> Absorbed from the former `memory-curation` skill. Cross-references were repointed at
+> this skill's files, and the location of the user profile is now a project
+> declaration rather than a fixed home path.
 
 Experience is stored in `.agent/memory/` across two layers:
 
@@ -50,7 +51,7 @@ What is worth writing: **reusable lessons, key trade-offs, judgment methods.** D
 - Topic-specific current state, numbers that will expire - write to whatever topic-snapshot file the project convention defines (if any).
 - Code structure, which files changed, things VCS history can tell you - the repo remembers itself.
 - Temporary conventions that only hold for this task - leave them in `journal.md`.
-- User-related but project-agnostic preferences and habits - write to [`~/.agent/user-profile.md`](user-profile.md), not project memory.
+- User-related but project-agnostic preferences and habits - write to the [user profile](user-profile.md), at the path `.agent/AGENTS.md` declares, not project memory.
 
 When stuck, ask: **three months from now, in a similar situation, will this change
 my first action?** If not, don't write it.
@@ -67,8 +68,9 @@ project wants - record the choice in the project's `.agent/AGENTS.md` so the nex
 agent does not have to guess. Where the store is not under version control, a case is
 local to this checkout; say so when it matters.
 
-Do not put project cases in the global memory directory. It holds only the user
-profile (see `user-profile.md`).
+Keep project cases in project memory. User-level preferences belong in the user profile
+at the path the project declares (see `user-profile.md`); project memory does not carry
+them, and there is no machine-global store this skill assumes.
 
 ### File and structure
 
@@ -312,8 +314,8 @@ do not need to wait.
   How experience is triaged and the task dir is archived - all there.
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - judgment index, the sole
   entry point. Its trailing "Maintenance rules" section is a condensed version of this file.
-- `~/.agent/user-profile.md` - global user profile; read before starting a task
-  (maintained per `user-profile.md`).
+- the user profile, at the path `.agent/AGENTS.md` declares; read before starting a
+  task (maintained per `user-profile.md`).
 - `.agent/tasks/{task}/journal.md` - the process draft read during wrap-up; this
   reference's **input**.
 - [`.agent/AGENTS.md`](/.agent/AGENTS.md) - project knowledge map explaining where each

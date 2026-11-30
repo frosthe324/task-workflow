@@ -11,6 +11,25 @@ the task directory current, and is the only interface to the human.
 
 Deliverables, not dialogue: every phase leaves an artifact on disk.
 
+## Writing style
+
+Internal prose - `plan.md`, `journal.md`, `review.md`, handoff notes, and memory
+files - prefers the `caveman` skill when the host offers it: read that skill, then
+write at its default level. This is an explicit opt-in for these persisted records,
+which `caveman` otherwise leaves in normal prose.
+
+- No `caveman` available: write in the project language and default style. Never wait
+  on it, ask the human to install it, or install it yourself.
+- An explicit human style instruction wins.
+- Clarity beats brevity: keep negation, constraints, reasons, exact commands and
+  results, evidence, and pending items at full fidelity.
+- Scope is these task records and project memory. Code and code comments, commit
+  messages, and outward merge-request text keep their own conventions. The choice is
+  per repository, never a machine-wide or global-agent setting.
+- Delegation carries it: state it in the loaded brief of an explorer, implementer, or
+  reviewer. It shapes prose only - role contracts, permissions, and write scopes stay
+  as `references/roles.md` defines them.
+
 ## Task layout
 
     .agent/tasks/{jira-id title}/     # or {yyyy-MM-dd title} when there is no Jira
@@ -24,16 +43,36 @@ Deliverables, not dialogue: every phase leaves an artifact on disk.
 
 ## Entry
 
-Tasks are created by the human on the board. The coordinator never invents one.
+Read the project's `.agent/AGENTS.md` first: it declares the user-profile location
+and default-policy deviations (see Project overrides). Relative paths resolve from
+the repository root; `~` follows the host's home-directory convention.
+
+Tasks are created by the human by default. The coordinator adds a board entry only on
+explicit human authorization, and records that authorization in the journal's
+`## Decisions` once the task records exist. Without that authorization, ask the human
+first.
 
 1. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
-   If it is not on the board, ask the human to add it - do not add it yourself.
-2. Read `~/.agent/user-profile.md` and `.agent/memory/MEMORY.md`.
+   If it is not on the board and the human has not authorized the coordinator to add
+   it, ask the human.
+2. Read the user profile at the path `.agent/AGENTS.md` declares, and
+   `.agent/memory/MEMORY.md`. No declaration or an unfilled placeholder: skip the
+   profile, note the skip in the journal once the task records exist, and never create
+   a profile or guess a filesystem location.
 3. Create `.agent/tasks/{task}/`; copy `assets/plan.md` and `assets/journal.md` in.
 4. Enter the state machine at **Plan**.
 
-To resume a task that already has a directory, read the `## Status` section of its
-`journal.md` and re-enter at the phase it names.
+To resume a task that already has a directory:
+
+1. Establish a fresh baseline first, not the snapshot from session start:
+   `git status --short && git log --oneline -5` (non-Git: note the VCS state).
+2. Read `## Status` and `## handoff notes` in its `journal.md`. `## Status` stays
+   authoritative.
+3. A legacy `handoff.md` in the task directory is read only if it is already there.
+   It is context, not a standard artifact: never create it, never maintain it beside
+   the journal. Reconcile its stale or conflicting content against the fresh baseline
+   and the journal - it never silently overrides `## Status`.
+4. Re-enter the state machine at the phase `## Status` names.
 
 ## State machine
 
@@ -43,6 +82,11 @@ Phases are **re-enterable**; there are no hardcoded back-edges. When work must b
 redone, the coordinator picks the *earliest* phase needing revision - wrong code
 returns to Execute, wrong acceptance criteria return to Plan. Every re-entry is a
 new round and is appended to the journal's `## Log`.
+
+Clarification is one policy wherever it happens: the first **Clarify**, a feedback
+round that raises new ambiguity, and a return to Plan after Execute or Verify all
+follow `references/plan-phase.md`. Reopen only the affected branches, keep settled
+answers that still hold, and take a clear code-only fix straight to Execute.
 
 - **Plan** - clarify with the human, decide whether to explore, explore if needed,
   draft the plan, iterate with the human, finalize. No project code is touched.
@@ -82,6 +126,14 @@ context. Small tasks may be done entirely by the coordinator.
 
 When the coordinator fills every role itself, a self-performed verify must be marked
 in the journal as **degraded** (no independent reviewer).
+
+If the host or the project cannot or may not isolate a context, that is a documented
+fallback, not a silent substitution: the coordinator performs the role's work itself
+under the same output contract and write limits as `references/roles.md` defines,
+records it in the journal as degraded, and for a review reports **no independent
+reviewer**. Do not describe such work as fresh or independent, and mark checks it
+could not perform `untested`. Task records stay coordinator-owned - the fallback is
+coordinator capacity, and it grants no implementer write scope over `.agent/`.
 
 ## Roles
 
@@ -130,8 +182,34 @@ References live in `references/` and are read only when the situation calls for 
 | `references/wrap-up.md` | entering Wrap-up |
 | `references/roles.md` | about to fill the explorer, implementer, or reviewer role |
 | `references/knowledge.md` | writing or retrieving project memory (at wrap-up, or a memory query) |
-| `references/user-profile.md` | updating the global user profile |
+| `references/user-profile.md` | updating the user profile (path declared in `.agent/AGENTS.md`) |
 | `references/handoff-notes.md` | a session is ending with the task unfinished |
+
+## Project overrides
+
+The user-profile path is an ordinary declaration in `.agent/AGENTS.md`, not an
+override: state it once (the template uses Read before starting). Choices already
+left to the project, such as memory storage and tracking, remain project-owned.
+
+Other supported default changes belong under the exact heading
+`## Overrides of task-workflow`; the project template carries no active overrides
+(the commented examples there are inactive).
+
+- the project-memory admission thresholds (`references/knowledge.md`) - never the
+  user-profile admission rules (`references/user-profile.md`);
+- delegation preferences: whether subagents are allowed at all, and the changed-file
+  threshold;
+- stricter task-entry defaults - never laxer ones.
+
+Nothing else. This is not a blanket "any reference may be overridden" rule. It leaves
+untouched: explicit human authorization, phase and round semantics, the preflight
+gate, the role output and write contracts in `references/roles.md`, honest degraded and
+`untested` labels, and the host's own permission model. The rules stay host-agnostic -
+an override declares project facts, not one host's priority mechanics, plugins, or
+agent framework.
+
+An override that conflicts with a protected rule is unresolved: ask the human. Never
+bypass one silently.
 
 ## Session end
 

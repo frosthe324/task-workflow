@@ -12,7 +12,7 @@
 ## Decisions
 
 <!-- Decisions and open trade-offs, chronological. A raw record; do not mirror the plan. -->
-- {yyyy-MM-dd} {decision} — {reason}
+- {yyyy-MM-dd} {decision} - {reason}
 
 ## Findings
 
@@ -27,7 +27,12 @@
 
 ## Log
 
-<!-- Append-only, one block per round. -->
+<!-- Append-only, one block per round. Prose follows the writing style in SKILL.md.
+     One point per item: the conclusion first, then its reason or evidence. Cite task
+     IDs (T3) and acceptance numbers instead of restating the plan or replaying the
+     dialogue. Keep exact commands, the decisive result details, test evidence or
+     where it lives, and pending items; leave out full tool dumps. No length cap, no
+     side files. -->
 ### {yyyy-MM-dd} Round {N}
 
 {what was done this round; tests run and their results; divergence from the plan}

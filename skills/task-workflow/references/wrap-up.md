@@ -3,7 +3,8 @@
 Distill what the task produced into long-term homes, then archive it.
 
 Inputs: `plan.md`, `journal.md`, `review.md`. Outputs: memory cases + index updates,
-profile updates, the task moved to `completed/`, and board + completed-index updates.
+profile updates when `.agent/AGENTS.md` declares a profile, the task moved to
+`completed/`, and board + completed-index updates.
 
 ## Checklist
 
@@ -23,7 +24,7 @@ sequences) are what give a judgment its bite, and recall cannot reproduce them.
 | What is in the journal | Where it goes |
 |---|---|
 | Reusable cross-task judgments, trade-offs, methods | `.agent/memory/` case -> `references/knowledge.md` |
-| User-related, project-agnostic preferences | `~/.agent/user-profile.md` -> `references/user-profile.md` |
+| User-related, project-agnostic preferences | the user profile (path declared in `.agent/AGENTS.md`) -> `references/user-profile.md` |
 | Temporary conventions, only this task | Leave in the journal |
 | Code structure, changed files, VCS history | Nowhere - the repo remembers itself |
 
@@ -39,6 +40,10 @@ Follow that reference's write format, update `MEMORY.md` in the same batch, and 
 its self-check to confirm both layers are in sync.
 
 ### 5. Update the user profile -> `references/user-profile.md`
+
+Only when `.agent/AGENTS.md` declares a profile path. An undeclared or still
+placeholder path: skip this step cleanly and note the skip in the journal - never
+create a profile file, never guess a location, and never block the archive on it.
 
 ### 6. Archive
 

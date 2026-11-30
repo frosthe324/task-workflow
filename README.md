@@ -18,7 +18,7 @@ skills/task-workflow/
 │   ├── wrap-up.md
 │   ├── handoff-notes.md
 │   ├── knowledge.md           # project memory store maintenance
-│   └── user-profile.md        # global user profile maintenance
+│   └── user-profile.md        # user profile maintenance
 └── assets/           # project scaffolding templates (copied into a project)
     ├── AGENTS.md
     ├── kanban.md

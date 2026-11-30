@@ -7,6 +7,13 @@ agent's concern.
 
 No role may skip its output contract, and no role may silently widen its write scope.
 
+When no isolated context is available or permitted, the coordinator performs the
+role's work itself under the same output contract and write limits, records it in the
+journal as degraded, and never claims a fresh or independent perspective. A review
+done this way is reported as **no independent reviewer**, and any check it could not
+perform is `untested`. This fallback is coordinator capacity, not a role permission -
+task records stay coordinator-owned and are never handed to the implementer scope.
+
 ---
 
 ## explorer
@@ -63,7 +70,8 @@ under the journal's `## Findings` section.
 ## reviewer
 
 **Purpose.** Independently verify the implementation against the plan. The reviewer
-must not share the implementer's reasoning.
+must not share the implementer's reasoning. A degraded self-check by the coordinator
+is not independent review: it may use this contract, but the record must say so.
 
 **Write scope.** None. Read-only. Output is returned to the coordinator and written
 to `review.md`.
@@ -90,5 +98,6 @@ nonzero. Then:
   acceptance number). Do not report missing task IDs as gaps for already-satisfied,
   unchanged behavior. Tasks and acceptance steps need not map one-to-one.
 
-**Must not.** Fix the code, approve its own suggestions as done, or accept the
-implementer's summary as evidence.
+**Must not.** Fix the code, approve its own suggestions as done, accept the
+implementer's summary as evidence, or present a degraded self-check as independent
+review.

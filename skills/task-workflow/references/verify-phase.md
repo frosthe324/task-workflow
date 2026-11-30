@@ -9,11 +9,19 @@ Artifact: `review.md`.
 1. Decide: fill the `reviewer` role (`roles.md`), or self-check. The reviewer must
    be independent - if the coordinator or the implementer reviews its own work, mark
    the journal entry **degraded (no independent reviewer)**.
+   Isolation unavailable or prohibited by the host or project: take the documented
+   fallback - the coordinator does the review under the reviewer's output contract and
+   write limits, still marked degraded, with every check it cannot perform `untested`.
+   That is not independent review; do not present it as one.
    Trivial changes (docs, typos) may skip an independent review only with that mark.
 2. Give the reviewer the finalized `plan.md`, the changed files or diff, and the
    implementer's evidence. Do not give it the implementer's reasoning. Each acceptance
    step states its verification method and expected outcome - the reviewer judges
-   against that, not against the implementer's summary.
+   against that, not against the implementer's summary. If an acceptance step needs
+   facts held in the task records, pass only the relevant narrow excerpts: no
+   discussion, history, or reasoning. The reviewer independently verifies the source
+   constraints; coordinator-owned bookkeeping stays coordinator-owned and is never
+   relabeled independent. Missing evidence is `untested`.
 3. Write `review.md` per the contract below.
 
 ## `review.md` contract

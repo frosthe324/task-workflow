@@ -2,7 +2,7 @@
 
 将任务产生的内容提炼到长期存储，然后归档。
 
-输入：`plan.md`、`journal.md`、`review.md`。输出：记忆案例 + 索引更新、用户画像更新、任务移入 `completed/`、看板与 completed 索引更新。
+输入：`plan.md`、`journal.md`、`review.md`。输出：记忆案例 + 索引更新，`.agent/AGENTS.md` 声明了档案时更新用户档案，任务移入 `completed/`，看板与 completed 索引更新。
 
 ## 清单
 
@@ -21,7 +21,7 @@
 | journal 里有什么 | 归到哪里 |
 |---|---|
 | 可复用的跨任务判断、权衡、方法 | `.agent/memory/` 案例 -> `references/knowledge.md` |
-| 与用户相关但与项目无关的偏好 | `~/.agent/user-profile.md` -> `references/user-profile.md` |
+| 与用户相关但与项目无关的偏好 | 用户档案（路径在 `.agent/AGENTS.md` 中声明）-> `references/user-profile.md` |
 | 仅对本任务有效的临时约定 | 留在 journal |
 | 代码结构、改了哪些文件、VCS 历史 | 哪里都不去 - 仓库自己会记住 |
 
@@ -33,7 +33,9 @@
 
 按该引用的写作格式，同批次更新 `MEMORY.md`，并运行其自检确认两层同步。
 
-### 5. 更新用户画像 -> `references/user-profile.md`
+### 5. 更新用户档案 -> `references/user-profile.md`
+
+仅当 `.agent/AGENTS.md` 声明了档案路径时。未声明或仍是占位符：干净地跳过这一步，在 journal 中记下这次跳过 - 绝不创建档案文件，绝不猜位置，也绝不因此阻塞归档。
 
 ### 6. 归档
 

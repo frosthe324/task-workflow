@@ -9,6 +9,16 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 
 要交付物，不要空谈：每个阶段都在磁盘上留下一个产物。
 
+## 文风
+
+内部描述性文本 - `plan.md`、`journal.md`、`review.md`、handoff notes 与记忆文件 - 在宿主提供 `caveman` skill 时优先使用它：读该 skill，再按其默认档位书写。这是针对这些持久化记录的显式选择，因为 `caveman` 默认要求持久化文本使用正常文风。
+
+- 没有 `caveman`：用项目语言与项目默认文风书写。不要因此卡住、请人类安装或自行安装。
+- 人类显式的文风要求优先。
+- 清晰重于简短：否定、约束、理由、确切命令与结果、证据、待办项一律完整保留。
+- 范围是这些任务记录与项目记忆。代码与代码注释、commit 消息、对外 merge-request 文本沿用各自的惯例。该选择按仓库生效，绝不是机器级或全局 agent 设置。
+- 委派时一并传递：写进加载给 explorer、implementer、reviewer 的 brief。它只影响描述性文本 - 角色契约、权限与写权限仍以 `references/roles.md` 为准。
+
 ## 任务布局
 
     .agent/tasks/{jira-id title}/     # 无 Jira 时为 {yyyy-MM-dd title}
@@ -22,21 +32,31 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 
 ## 入口
 
-任务由人类在看板上创建。coordinator 绝不自行发明任务。
+先读项目的 `.agent/AGENTS.md`：它声明用户档案位置与默认策略的偏离（见「项目覆盖」）。相对路径从仓库根解析；`~` 按宿主的家目录约定展开。
+
+任务默认由人类创建。coordinator 只在人类显式授权时添加看板条目，并在任务记录存在后把该授权记入 journal 的 `## Decisions`。没有这项授权，先问人类。
 
 1. 读 `.agent/kanban.md`，取选定的任务，Backlog -> WIP。
-   若任务不在看板上，请人类补一条 - 不要自己加。
-2. 读 `~/.agent/user-profile.md` 和 `.agent/memory/MEMORY.md`。
+   若任务不在看板上且人类未授权 coordinator 添加，则问人类。
+2. 读 `.agent/AGENTS.md` 声明的路径上的用户档案，以及 `.agent/memory/MEMORY.md`。未声明或占位符未填：跳过用户档案，在任务记录存在后把这次跳过记入 journal；绝不创建档案，也不猜文件系统位置。
 3. 创建 `.agent/tasks/{task}/`，把 `assets/plan.md` 和 `assets/journal.md` 复制进去。
 4. 从 **Plan** 阶段进入状态机。
 
-继续一个已有目录的任务：读其 `journal.md` 的 `## Status` 段，从它指明的阶段重新进入。
+继续一个已有目录的任务：
+
+1. 先建立实时基线，而不是会话开始时的快照：
+   `git status --short && git log --oneline -5`（非 Git：记录 VCS 状态）。
+2. 读其 `journal.md` 的 `## Status` 与 `## handoff notes`。`## Status` 始终是权威。
+3. 任务目录里已有的遗留 `handoff.md` 才读。它是上下文，不是标准产物：绝不创建，也不与 journal 并行维护。其中过期或冲突的内容对照实时基线与 journal 校正 - 它绝不悄悄覆盖 `## Status`。
+4. 从 `## Status` 指明的阶段重新进入状态机。
 
 ## 状态机
 
     Plan -> [preflight] -> Execute -> Verify -> Submit -> (In Review) -> Wrap-up
 
 各阶段**可重入**；没有硬编码的回边。需要返工时，coordinator 选择**最早**需要修订的阶段 - 代码错则回到 Execute，验收标准错则回到 Plan。每次重入都是一轮新的，追加到 journal 的 `## Log`。
+
+澄清只有一套策略，无论发生在何处：首次**澄清**、引入新歧义的反馈轮，以及 Execute 或 Verify 之后回到 Plan，都遵循 `references/plan-phase.md`。只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接回到 Execute。
 
 - **Plan** - 与人类澄清、决定是否 explore、按需 explore、起草计划、与人类迭代、定稿。不碰任何项目代码。细节：`references/plan-phase.md`。
 - **Preflight** - 进入 Execute 的闸（见下）。
@@ -66,6 +86,8 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 - 工作**可并行**且互不依赖。
 
 当 coordinator 自行承担所有角色时，自审的 verify 必须在 journal 中标注为**降级**（没有独立 reviewer）。
+
+若宿主或项目无法隔离、或不允许隔离，那是已文档化的回退，不是静默替换：coordinator 自己完成该角色的工作，遵守 `references/roles.md` 定义的同输出契约与写权限，在 journal 中记为降级；若是评审，报为**没有独立 reviewer**。不得把这类工作描述为新鲜或独立的，未能执行的检查标 `untested`。任务记录仍归 coordinator - 该回退是 coordinator 的职能，不会给 implementer 任何写 `.agent/` 的权限。
 
 ## 角色
 
@@ -110,8 +132,22 @@ coordinator 是主 agent，没有 brief。要担任某角色，把其 brief 连�
 | `references/wrap-up.md` | 进入 Wrap-up |
 | `references/roles.md` | 即将担任 explorer / implementer / reviewer 角色 |
 | `references/knowledge.md` | 写入或检索项目记忆（收尾时，或一次记忆查询） |
-| `references/user-profile.md` | 更新全局用户画像 |
+| `references/user-profile.md` | 更新用户档案（路径在 `.agent/AGENTS.md` 中声明） |
 | `references/handoff-notes.md` | 会话在任务未完成时结束 |
+
+## 项目覆盖
+
+用户档案路径是 `.agent/AGENTS.md` 中的一般声明，不是覆盖项：只写一次（模板写在「开始前先读」里）。已交由项目决定的事项，如记忆的存储与跟踪方式，仍由项目决定。
+
+其他受支持的默认值变更写在确切标题 `## Overrides of task-workflow` 下；项目模板里没有生效的覆盖（其中的注释示例不生效）。
+
+- 项目记忆的准入门槛（`references/knowledge.md`）- 绝不是 `references/user-profile.md` 中的用户档案准入规则；
+- 委派偏好：是否允许使用 subagent，以及改动文件数阈值；
+- 更严格的任务入口默认值 - 绝不是更宽松的。
+
+仅此而已。这不是"任何引用都可覆盖"的通行规则。以下不受影响：人类显式授权、阶段与轮次语义、preflight 闸、`references/roles.md` 的角色输出与写权限契约、诚实的降级与 `untested` 标注，以及宿主自身的权限模型。规则保持与宿主无关 - 覆盖声明的是项目事实，不是某个宿主的优先级机制、插件或 agent 框架。
+
+与受保护规则冲突的覆盖属于未决冲突：问人类。绝不静默绕过。
 
 ## 会话结束
 

@@ -1,6 +1,6 @@
 # 项目记忆库维护
 
-> 由原先的 `memory-curation` skill 收编而来。内容不变；仅将交叉引用重新指向本 skill 的文件。
+> 由原先的 `memory-curation` skill 收编而来。交叉引用已重新指向本 skill 的文件，用户档案的位置现由项目声明，而不再是固定家目录路径。
 
 经验存储在 `.agent/memory/` 中，分为两层：
 
@@ -35,7 +35,7 @@
 - 特定主题的当前状态、会过期的数字 - 写到项目约定定义的主题快照文件中（如果有）。
 - 代码结构、改了哪些文件、VCS 历史能告诉你的东西 - 仓库自己会记住。
 - 只对当前任务有效的临时约定 - 留在 `journal.md` 中。
-- 与用户相关但与项目无关的偏好和习惯 - 写到 [`~/.agent/user-profile.md`](user-profile.md)，不是项目记忆。
+- 与用户相关但与项目无关的偏好和习惯 - 写到[用户档案](user-profile.md)，即 `.agent/AGENTS.md` 声明的路径，不是项目记忆。
 
 拿不准时，问自己：**三个月后，类似情况下，这条会改变我的第一个动作吗？** 如果不会，别写。
 
@@ -45,7 +45,7 @@
 
 这个目录如何存储，是项目的决定，不是本技能的。`.agent/memory/` 是提交、忽略，还是放在别处，取决于项目想要什么 —— 把选择写进该项目的 `.agent/AGENTS.md`，免得下一个 agent 靠猜。当这个存储不受版本控制时，案例仅存在于当前检出；在必要时说明这一点。
 
-不要把项目案例放进全局记忆目录。那里只存放用户档案（见 `user-profile.md`）。
+把项目案例留在项目记忆里。用户层面的偏好归入项目声明路径上的用户档案（见 `user-profile.md`）；项目记忆不承载它们，本 skill 也不假定任何机器级全局存储。
 
 ### 文件与结构
 
@@ -216,6 +216,6 @@ rg -rho --no-ignore "memory/20[0-9][0-9][^)]*\.md" .agent/tasks/ 2>/dev/null \
 
 - [`wrap-up.md`](wrap-up.md) - 任务收尾阶段，本引用的调用方。经验如何分拣、任务目录如何归档 - 全在那里。
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - 判断索引，唯一入口。其末尾的 "Maintenance rules" 章节是本文件的精简版。
-- `~/.agent/user-profile.md` - 全局用户档案；开始任务前读取（按 `user-profile.md` 维护）。
+- 用户档案，位置以 `.agent/AGENTS.md` 的声明为准；开始任务前读取（按 `user-profile.md` 维护）。
 - `.agent/tasks/{task}/journal.md` - 收尾时读取的过程草稿；本引用的**输入**。
 - [`.agent/AGENTS.md`](/.agent/AGENTS.md) - 项目知识地图，说明各类上下文存放位置。新项目可从 `assets/AGENTS.md` 复制骨架。
