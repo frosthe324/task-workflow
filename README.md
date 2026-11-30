@@ -3,8 +3,9 @@
 A reusable, agent-agnostic workflow for AI-assisted coding. Starting from a single
 prompt (`"start task <id>"` / `"开始做 XXX 任务"`), it extracts task context, aligns the
 local Git baseline, evaluates engineering complexity (`L1`–`L4`), dispatches isolated
-roles, verifies outcomes across two tracks, and runs a post-confirmation Wrap-up &
-Submit closeout - all delivered as a single portable skill.
+roles aligned with project coding standards, verifies outcomes through fast engineering
+channels and parallel multi-angle review, and runs a post-confirmation Wrap-up & Submit
+closeout - all delivered as a single portable skill.
 
 ## What's inside
 
@@ -12,7 +13,7 @@ Submit closeout - all delivered as a single portable skill.
 skills/task-workflow/
 ├── SKILL.md          # entry point: phase state machine, complexity governance, preflight
 ├── references/       # phase and role detail, loaded on demand
-│   ├── roles.md               # explorer / implementer / reviewer briefs
+│   ├── roles.md               # explorer / implementer / reviewer briefs (3 review lenses)
 │   ├── prepare-phase.md
 │   ├── plan-phase.md
 │   ├── execute-phase.md
@@ -37,7 +38,8 @@ locales/zh/           # Chinese variant, mirroring skills/task-workflow/
 ## The lifecycle
 
 Human intervention is minimized to high-value decision points: requirement ambiguity,
-`L2`/`L3` plan refinement, `L4` architectural escalation, and local confirmation before
+`L2`/`L3` plan refinement, `L4` architectural steering (where the human decides
+architecture and the agent drafts the plan & breakdown), and local confirmation before
 Wrap-up & Submit.
 
 ```mermaid
@@ -48,15 +50,16 @@ flowchart TD
     PREPARE --> CLARIFY{"Requirements clear?"}
     CLARIFY -->|Ambiguous| ASK["Clarify: ask human structured questions with recommendations"]
     ASK --> CLARIFY
-    CLARIFY -->|Clear| EXPLORE["Explore codebase & rate Complexity (L1-L4)"]
-    EXPLORE -->|L4 Extreme| ESCALATE["Escalate directly to human (decompose / resolve architecture)"]
+    CLARIFY -->|Clear| EXPLORE["Explore code, coding standards & fast checks; rate Complexity (L1-L4)"]
+    EXPLORE -->|L4 Extreme| ARCH["Human decides architecture & steers direction; coordinator drafts plan.md & breakdown"]
     EXPLORE -->|L1 Low| AUTO_PLAN["Draft plan.md -> consistency check -> auto-finalize"]
     EXPLORE -->|L2 Medium / L3 High| HUMAN_PLAN["Draft plan.md (+ L3 risk critique) -> iterate with human until final"]
+    ARCH --> HUMAN_PLAN
     AUTO_PLAN --> PREFLIGHT["Preflight: clean tree & cut task branch"]
     HUMAN_PLAN --> PREFLIGHT
-    PREFLIGHT --> EXECUTE["Execute: implement plan by complexity delegation"]
-    EXECUTE --> VERIFY["Verify: engineering checks + isolated acceptance review"]
-    VERIFY -->|Fail or gap| REWORK["Re-enter earliest phase needing revision (Execute or Plan)"]
+    PREFLIGHT --> EXECUTE["Execute: align with coding standards + run fast checks (build/test/lint/prettier)"]
+    EXECUTE --> VERIFY["Verify: fast & declared checks + parallel 3-lens independent review"]
+    VERIFY -->|Fixable issue or gap| REWORK["Re-enter earliest phase needing revision (Execute or Plan)"]
     VERIFY -->|Pass| CONFIRM{"Human confirms locally?"}
     CONFIRM -->|Needs adjustment| REWORK
     CONFIRM -->|Approved| WRAPUP["Wrap-up: distill project-local lessons & ADR, update CHANGELOG.md"]
@@ -67,9 +70,9 @@ flowchart TD
 | Stage | What happens | Artifact |
 |---|---|---|
 | **Prepare** | Read task context (prompt -> external tracker like Jira/Feishu/Linear -> `.agent/kanban.md` fallback), align local mainline via `git pull --ff-only` (warning if dirty/diverged so human and agent read the same code), and create `WIP` board entry + task dir automatically. | `.agent/tasks/{task}/` + `journal.md` |
-| **Plan** | Clarify missing decisions without guessing, explore code automatically, score **Complexity (`L1`–`L4`)** across five SE metrics, auto-finalize `L1`, polish `L2`/`L3` with the human, or escalate `L4`. | `plan.md` |
-| **Execute** | Pass Preflight (checkout dedicated task branch), implement `T1..Tn` in dependency order via complexity-driven delegation, capture test evidence. | code + `journal.md` |
-| **Verify** | Run declared/planned engineering checks and independent `reviewer` acceptance verification as two separate tracks, then hand a consolidated summary + Wrap-up preview to the human. | `review.md` |
+| **Plan** | Clarify missing decisions without guessing, explore code + coding standards + fast check scripts automatically, score **Complexity (`L1`–`L4`)** across five SE metrics, auto-finalize `L1`, polish `L2`/`L3` with the human, or let the human steer architecture on `L4` while the coordinator drafts `plan.md` & task breakdown. | `plan.md` |
+| **Execute** | Pass Preflight (checkout dedicated task branch), implement `T1..Tn` aligned with project coding standards & existing helpers, and run fast verification channels (`build`/`typecheck`, `test`, `lint`, `format`/`prettier`) before handing off. | code + `journal.md` |
+| **Verify** | Run fast + declared engineering checks and multi-angle independent `reviewer` verification (`L2`+ dispatches **3 parallel subagents**: *Intent & Correctness*, *Reuse/Simplicity/Coding Standards*, *Efficiency*, inspired by `/simplify`), fixing actionable issues in Execute before handing a clean summary + Wrap-up preview to the human. | `review.md` |
 | **Wrap-up** | Dedicated closeout turn right after human local confirmation: distill reusable lessons into `.agent/memory/`, write approved in-repo ADRs (and optional user profile updates), and update `CHANGELOG.md`. | memory case + ADR + `CHANGELOG.md` |
 | **Submit** | Commit verified changes + closeout docs, push and open a **Draft MR** (or hold locally), and transition status `WIP`/`In Progress` -> `In Review` in `kanban.md` and the external tracker. | Draft MR + board/tracker status |
 
@@ -87,12 +90,12 @@ The coordinator is the main agent and sole human interface, delegating to modula
 briefs (`explorer`, `implementer`, `reviewer` in `references/roles.md`, extensible for
 future tracks such as QA):
 
-| Level | Explore | Plan gate | Execute | Verify |
+| Level | Explore | Plan gate | Execute | Verify (`reviewer`) |
 |---|---|---|---|---|
-| **`L1` (Low)** | Direct read (`explorer` if wider) | Auto-finalize | Coordinator or `implementer` | Checks + `reviewer` (degraded self-review only for trivial docs/typos) |
-| **`L2` (Medium)** | Isolated `explorer` | Human approval | Isolated `implementer` | Checks + isolated `reviewer` |
-| **`L3` (High)** | Isolated `explorer` + spec/risk critique | Multi-round human approval | Isolated `implementer` (wave-sharded if needed) | Checks + isolated `reviewer` |
-| **`L4` (Extreme)** | Isolated `explorer` | Direct escalation to human | After decomposition / re-rating | Checks + isolated `reviewer` |
+| **`L1` (Low)** | Direct read (`explorer` if wider) | Auto-finalize | Coordinator or `implementer` (standards + fast checks) | Fast/declared checks + 1 isolated `reviewer` (all 3 lenses; degraded self-review only for trivial docs/typos) |
+| **`L2` (Medium)** | Isolated `explorer` | Human approval | Isolated `implementer` (standards + fast checks) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** |
+| **`L3` (High)** | Isolated `explorer` + spec/risk critique | Multi-round human approval | Isolated `implementer` (wave-sharded if needed) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** |
+| **`L4` (Extreme)** | Isolated `explorer` | Human steers architecture; coordinator drafts `plan.md` & breakdown | Isolated `implementer` (per approved breakdown) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** |
 
 ## Quick start
 
@@ -100,7 +103,7 @@ future tracks such as QA):
 
 ```bash
 cp skills/task-workflow/assets/* .agent/
-# Edit .agent/AGENTS.md - fill in project name, task source, baseline branch, checks, and conventions
+# Edit .agent/AGENTS.md - fill in project name, task source, baseline branch, coding standards, checks, and conventions
 ```
 
 ### Install the skill for agent discovery
@@ -124,9 +127,10 @@ separate skills.
 | Tool or skill | Used for | When needed |
 |---|---|---|
 | `git` | Check workspace status, align mainline via `git pull --ff-only`, cut task branches, commit, and push. | Git projects only. |
+| Project build/test/lint/format tools | Fast local verification channels (`build`, `typecheck`, `test`, `lint`, `prettier`, etc.) in Execute and Verify. | When configured in the target repository. |
 | `glab` / `gh` / host PR tools | Open Draft merge/pull requests. | Remote MR publication only (Track B). |
 | External tracker MCP / CLI | Read task background and transition `In Progress -> In Review`. | Optional; falls back automatically to `.agent/kanban.md`. |
-| `ls`, `grep`, `rg` | Search code and check archive references. | Shell examples; equivalent host tools work. |
+| `ls`, `grep`, `rg` | Search code, coding standards, and archive references. | Shell examples; equivalent host tools work. |
 | `node` (Node.js) | Run `scripts/install.mjs`. | Installer only, not needed at skill runtime. |
 | `grill-me`, `grilling` | Guide interactive clarification, in that preference order. | Optional; falls back to built-in structured clarification rounds. |
 | `caveman` | Concise prose style for internal task and memory records. | Optional; falls back to project writing style. |

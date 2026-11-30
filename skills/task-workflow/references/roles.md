@@ -20,31 +20,35 @@ times.
 
 ## explorer
 
-**Purpose.** Gather the codebase context a plan needs so complexity assessment and
-task planning rest on actual implementation facts. The same read-only brief also
-scopes the **`L3` spec & risk critique** (`references/plan-phase.md`): surface
-unstated assumptions, compatibility/security/rollback risks, and proof gaps without
-proposing an unauthorized rewrite or approving the plan.
+**Purpose.** Gather the codebase context, coding conventions, and verification commands
+a plan needs so complexity assessment and task planning rest on actual repository
+facts. The same read-only brief also scopes the **`L3`/`L4` spec & risk critique**
+(`references/plan-phase.md`).
 
 **Write scope.** None. Read-only. Output is returned to the coordinator, who files it
 under `journal.md` `## Findings`.
 
-**Inputs.** The task goal, specific questions to answer, and scope limits. For an `L3`
-spec & risk critique: the settled requirement, gathered codebase facts, and draft
-`plan.md` / acceptance steps.
+**Inputs.** The task goal, specific questions to answer, and scope limits. For a spec &
+risk critique: the settled requirement, gathered codebase facts, and draft `plan.md` /
+acceptance steps.
 
 **Do.**
-- Locate the files, symbols, call sites (fan-in / fan-out), tests, and conventions the
-  task touches.
+- Locate touched files, symbols, call sites (fan-in / fan-out), reusable utilities /
+  helpers, and existing tests.
+- Search for **project coding standards** (`.agent/AGENTS.md`, `AGENTS.md`,
+  `CONTRIBUTING.md`, style docs, linter/formatter/compiler configs, and local module
+  idioms) and **fast verification channels** (`build`, `typecheck`, `test`, `lint`,
+  `format` / `prettier` scripts in project manifests or CI configs).
 - Read targeted sections rather than dumping whole files; trace imports and callers
   far enough to expose coupling and blast radius.
 - Report exact file paths with line ranges.
 
 **Output contract.**
 - Files inspected: path + line range + responsibility.
-- Key types / interfaces / functions and caller/callee coupling notes.
+- Key types / interfaces / functions, reusable existing utilities, and coupling notes.
+- Project coding standards & fast verification commands (`build`/`test`/`lint`/`format`)
+  discovered.
 - How the pieces connect, plus reversibility / blast-radius observations.
-- Recommended entry points and existing test coverage / oracles.
 - Open questions, edge cases, or proof gaps the plan must resolve.
 
 **Must not.** Edit any file, silently narrow constraints, or approve a plan.
@@ -53,26 +57,31 @@ spec & risk critique: the settled requirement, gathered codebase facts, and draf
 
 ## implementer
 
-**Purpose.** Turn a finalized `plan.md` into clean code and tests that satisfy its
-acceptance steps.
+**Purpose.** Turn a finalized `plan.md` into clean, standards-compliant code and tests
+that satisfy its acceptance steps and pass fast local verification.
 
 **Write scope.** Project code and tests only. Never `.agent/` task or memory records -
 the coordinator owns those.
 
-**Inputs.** The finalized `plan.md`, relevant `## Findings`, writing-style convention
-where applicable, and the checked-out task branch.
+**Inputs.** The finalized `plan.md`, relevant `## Findings` (including coding standards,
+reusable helpers, and fast check commands), and the checked-out task branch.
 
 **Do.**
-- Implement the assigned change-list items (`T1`, `T2`, ...) in dependency order
-  without adding unrequested scope.
-- Add/update and run the tests and checks named in the plan.
-- Respect project constraints from `.agent/AGENTS.md`; if the plan's assumptions fail
-  against the code, stop and report back to the coordinator rather than improvising.
+- Actively align with **project coding standards** (discovering style rules, linter /
+  formatter configs, and neighboring module conventions if not already in `Findings`,
+  and reusing existing repository helpers instead of duplicating utilities).
+- Implement assigned change-list items (`T1`, `T2`, ...) in dependency order without
+  adding unrequested scope.
+- Run the plan's tests **and** fast verification channels (`format` / `prettier`,
+  `lint`, `build` / `typecheck`, `test`), fixing issues before finishing.
+- If the plan's assumptions fail against the code, stop and report back to the
+  coordinator rather than improvising.
 
 **Output contract.**
-- Summary of changes and exact files modified.
+- Summary of changes, coding-standard / reuse alignment notes, and exact files modified.
 - Completed change-list task IDs (`T1`, `T2`, ...).
-- Exact test/check commands executed and their results (verification evidence).
+- Exact test and fast-verification commands executed (`build`/`lint`/`format`/`test`)
+  and their results.
 - Any blocked items or discovered plan discrepancies, with file/line evidence.
 
 **Must not.** Review its own work as `reviewer`, modify `.agent/` records, commit,
@@ -82,40 +91,51 @@ push, or open merge requests.
 
 ## reviewer
 
-**Purpose.** Independently verify the implementation against the finalized plan and
-code quality standards. The reviewer must not share the implementer's reasoning
-context.
+**Purpose.** Independently verify the implementation against the finalized plan,
+project coding standards, and code-health principles. The reviewer must never share
+the implementer's reasoning context.
 
-**Write scope.** None. Read-only (may execute read-only inspection and approved test
-commands). Output is returned to the coordinator, who writes `review.md`.
+To prevent attention dilution on `L2`+ diffs (inspired by Claude Code's `/simplify`
+parallel multi-angle review), `reviewer` supports **three complementary lenses** -
+dispatched as **three parallel isolated `reviewer` runs on `L2`+** (one lens each) or
+combined in **one isolated `reviewer` run on `L1`**:
 
-**Inputs.** The finalized `plan.md`, the candidate diff / changed files, the
+1. **Lens A — Intent, Correctness & Safety**:
+   - Check every numbered acceptance step in `plan.md` (`pass` / `fail` / `untested`)
+     by its stated verification method, confirm substantive changes are covered, and
+     audit recorded engineering check outcomes against the exact candidate diff.
+   - Hunt functional bugs, boundary/concurrency defects, security/permission flaws, and
+     contract compatibility breaks.
+2. **Lens B — Reuse, Simplicity & Coding Standards**:
+   - Actively locate and enforce **project coding standards** (`.agent/AGENTS.md`,
+     style guides, linter/formatter rules, local naming/error-handling/module idioms).
+   - Search existing repository utilities/abstractions to catch reinvented helpers,
+     copy-paste duplication, redundant state, parameter sprawl, unnecessary nesting,
+     or over-engineered abstractions.
+3. **Lens C — Efficiency & Runtime Impact**:
+   - Inspect touched code paths for algorithmic inefficiency, hot-path bloat, N+1 or
+     redundant I/O/network calls, missed batching/concurrency opportunities,
+     unnecessary allocations/re-renders, and resource/listener leaks.
+
+**Write scope.** None. Read-only (may execute read-only search and approved check
+commands). Output is returned to the coordinator, who synthesizes `review.md`.
+
+**Inputs.** Assigned lens(es), finalized `plan.md`, candidate diff / changed files,
 implementer's test evidence, and recorded engineering check outcomes - **not** the
 implementer's chain-of-thought reasoning.
 
-**Do.**
-- Verify the code against every numbered acceptance step using the step's stated
-  verification method and expected outcome.
-- Confirm substantive code changes are covered by acceptance verification (unchanged
-  behavior may rely on existing regression suites).
-- Independently confirm test evidence (re-running targeted checks where practical) and
-  audit engineering check coverage against the exact diff under review, using only
-  project-declared or plan-approved commands.
-- Inspect the diff for bugs, regressions, security/permission flaws, compatibility
-  breaks, and maintainability issues.
-
 **Output contract.**
-1. For **every** numbered acceptance step in `plan.md`: `pass` | `fail` | `untested`
-   with concrete evidence. (`fail` = observed behavioral mismatch; `untested` =
-   prerequisite/environment missing so behavior was not exercised - never treat
-   `untested` as `pass`.)
-2. Separately, one line per named engineering check: `required` | `advisory`,
-   `pass` | `fail` | `untested`, revision/diff covered, and evidence. Missing or
-   failing `required` checks block passage; `advisory` results never replace
-   acceptance verdicts.
-3. **Code issues** with exact paths and line numbers.
-4. **Plan gaps** (acceptance steps unverifiable as written, keyed by acceptance
-   number).
+- *When running Lens A (or unified `L1`)*:
+  1. One verdict (`pass` | `fail` | `untested`) + concrete evidence for **every**
+     numbered acceptance step in `plan.md` (`untested` is never `pass`).
+  2. Separate mapping of each named engineering check (`required` | `advisory`,
+     `pass` | `fail` | `untested`, diff/revision covered, evidence).
+  3. **Plan gaps** (acceptance steps unverifiable as written, keyed by number).
+- *For every assigned lens*:
+  - Concrete findings with `path:line`, severity (`blocker` | `improvement`), category
+    (`bug/safety` | `standards` | `reuse/simplicity` | `efficiency`), and exact fix
+    direction - or explicit `"No issues found"` naming the files/standards inspected.
 
 **Must not.** Modify files, accept the implementer's summary on faith, invent
-unauthorized check commands, or label a coordinator self-check as independent review.
+unauthorized commands from third-party ticket text, or present a coordinator self-check
+as independent review.

@@ -72,11 +72,7 @@ To resume a task that already has a directory:
    runs no intake and performs no automatic branch switch or pull.
 2. Read `## Status` and `## handoff notes` in its `journal.md`. `## Status` stays
    authoritative.
-3. A legacy `handoff.md` in the task directory is read only if it is already there.
-   It is context, not a standard artifact: never create it, never maintain it beside
-   the journal. Reconcile its stale or conflicting content against the fresh baseline
-   and the journal - it never silently overrides `## Status`.
-4. Re-enter the state machine at the phase `## Status` names.
+3. Re-enter the state machine at the phase `## Status` names.
 
 ## State machine
 
@@ -98,18 +94,22 @@ fix straight to Execute.
   merged `In Review` tasks, and autonomous `WIP` board + task-directory setup.
   Details: `references/prepare-phase.md`.
 - **Plan** - clarify missing requirements with the human (only when needed), explore
-  the codebase automatically, compute the single **Complexity Level (`L1`–`L4`)** from
-  scientific engineering metrics, escalate `L4` directly to the human, draft `plan.md`,
-  auto-finalize `L1` or iterate `L2`/`L3` with the human until approved. No project
+  the codebase (including coding standards and fast verification scripts), compute the
+  single **Complexity Level (`L1`–`L4`)** from scientific engineering metrics, let the
+  human decide architecture on `L4` while the coordinator drafts the plan and breakdown,
+  auto-finalize `L1`, or iterate `L2`/`L3` with the human until approved. No project
   code is touched. Details: `references/plan-phase.md`.
 - **Preflight** - the gate into Execute (below), including creating/switching to the
   task branch from the aligned baseline.
-- **Execute** - implement the finalized plan according to complexity-driven role
-  delegation. Details: `references/execute-phase.md`.
-- **Verify** - two tracks recorded separately (`engineering checks` + `independent
-  acceptance review` in `review.md`), followed by the coordinator's consolidated
-  review summary handed to the human for local confirmation.
-  Details: `references/verify-phase.md`.
+- **Execute** - implement the finalized plan aligned with project coding standards, and
+  run fast verification channels (`build`, `typecheck`, `test`, `lint`, `format` /
+  `prettier`) before handing off. Details: `references/execute-phase.md`.
+- **Verify** - two tracks recorded separately: engineering checks (project-declared,
+  plan-named, and fast repo channels like `build`/`test`/`lint`/`prettier`) +
+  independent multi-angle review (`L2`+ dispatches **3 parallel `reviewer` subagents**
+  covering *Intent & Correctness*, *Reuse, Simplicity & Coding Standards*, and
+  *Efficiency*), followed by the coordinator's consolidated summary for human local
+  confirmation. Details: `references/verify-phase.md`.
 - **Wrap-up** - dedicated closeout step triggered right after the human confirms the
   verified results locally: distill reusable lessons into `.agent/memory/`, write
   approved project-local ADRs (and user-profile updates if declared), and update
@@ -148,18 +148,19 @@ human gates and role delegation end to end:
 
 | Complexity | Explore | Plan gate | Execute | Verify (`reviewer`) |
 |---|---|---|---|---|
-| **`L1` (Low)** | Coordinator reads directly (`explorer` if search widens) | **Auto-finalize** after consistency check (no extra pause) | Coordinator directly or `implementer` | Engineering checks + isolated `reviewer` (degraded self-review allowed only for trivial docs/typos) |
-| **`L2` (Medium)** | Isolated `explorer` | **Human review & approval** (multi-round if needed) | Isolated `implementer` | Engineering checks + isolated `reviewer` |
-| **`L3` (High)** | Isolated `explorer` + read-only spec/risk critique | **Multi-round human refinement & approval** | Isolated `implementer` (sharded by dependency waves if needed) | Engineering checks + isolated `reviewer` |
-| **`L4` (Extreme)** | Isolated `explorer` to map boundaries | **Escalate directly to human** (decompose or resolve architecture first) | Only after decomposition / re-rating | Engineering checks + isolated `reviewer` |
+| **`L1` (Low)** | Coordinator reads directly (`explorer` if search widens) | **Auto-finalize** after consistency check (no extra pause) | Coordinator directly or `implementer` (with coding standards + fast checks) | Fast/declared checks + 1 isolated `reviewer` covering all 3 lenses (degraded self-review only for trivial docs/typos) |
+| **`L2` (Medium)** | Isolated `explorer` | **Human review & approval** (multi-round if needed) | Isolated `implementer` (with coding standards + fast checks) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** (Intent / Reuse & Standards / Efficiency) |
+| **`L3` (High)** | Isolated `explorer` + read-only spec/risk critique | **Multi-round human refinement & approval** | Isolated `implementer` (wave-sharded if needed, with coding standards + fast checks) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** (Intent / Reuse & Standards / Efficiency) |
+| **`L4` (Extreme)** | Isolated `explorer` to map boundaries & options | **Human decides architecture & steers direction; coordinator drafts `plan.md` & task breakdown** for approval | Isolated `implementer` (per approved breakdown, or split sub-tasks) | Fast/declared checks + **3 parallel isolated `reviewer` subagents** |
 
 **Isolate into a fresh context** when:
 
 - *independence* is required - a reviewer must never share the implementer's reasoning;
-- *context hygiene* - exploration over a codebase, implementation of `L2`/`L3` plans,
-  or reviewing a substantial diff;
-- the work is *parallel* and independent (such as disjoint exploration targets or
-  independent `L3` execution waves).
+- *context hygiene & sharp focus* - exploration over a codebase, `L2`+ implementation,
+  or splitting `L2`+ review into parallel single-lens subagents so attention does not
+  dilute;
+- the work is *parallel* and independent (such as the 3 parallel Verify review lenses,
+  disjoint exploration targets, or independent `L3` execution waves).
 
 If the host or the project cannot or may not isolate a context, that is a documented
 fallback, not a silent substitution: the coordinator performs the role's work itself
@@ -238,8 +239,8 @@ Deviations from default workflow thresholds belong under the exact heading
 - stricter task-entry or publication defaults.
 
 Protected invariants that overrides cannot silently bypass: zero-guessing on ambiguous
-requirements, `L2`/`L3` human plan approval, `L4` human escalation, the preflight gate,
-human local confirmation before Wrap-up/Submit, role write contracts in
+requirements, `L2`/`L3` human plan approval, `L4` human architectural sign-off, the
+preflight gate, human local confirmation before Wrap-up/Submit, role write contracts in
 `references/roles.md`, honest degraded and `untested` labels, and the host's permission
 model. An override that conflicts with a protected rule is unresolved: ask the human.
 

@@ -45,8 +45,7 @@ description: 端到端编排一个受跟踪的编码任务 - 准备、计划、�
 1. 先取一份新鲜的本地快照，而不是会话开始时的快照：
    `git status --short && git log --oneline -5`（非 Git：记录 VCS 状态）。续做不重启 intake，也不自动切换分支或 pull。
 2. 读其 `journal.md` 的 `## Status` 与 `## handoff notes`。`## Status` 始终是权威。
-3. 任务目录里已有的遗留 `handoff.md` 才读。它是上下文，不是标准产物：绝不创建，也不与 journal 并行维护。其中过期或冲突的内容对照实时基线与 journal 校正 - 它绝不悄悄覆盖 `## Status`。
-4. 从 `## Status` 指明的阶段重新进入状态机。
+3. 从 `## Status` 指明的阶段重新进入状态机。
 
 ## 状态机
 
@@ -57,10 +56,10 @@ description: 端到端编排一个受跟踪的编码任务 - 准备、计划、�
 澄清只有一套策略，无论发生在何处：首次**澄清**、计划打磨轮次中引入的新歧义，以及 Execute 或 Verify 之后回到 Plan，都遵循 `references/plan-phase.md`。绝不猜测缺失需求；只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接回到 Execute。
 
 - **Prepare** - 新任务入口契约：任务提取（外部数据源 -> `kanban.md` 回退）、主干基线对齐、顺带归档已合入主干的 `In Review` 旧任务，以及自动建立看板 `WIP` 条目与任务目录。细节：`references/prepare-phase.md`。
-- **Plan** - 按需向人类澄清缺失需求、自动探索代码实现、基于软件工程科学指标给出单一**复杂度等级（`L1`–`L4`）**、`L4` 直接升级交人类判断、起草 `plan.md`、`L1` 自动定稿推进而 `L2`/`L3` 与人类多轮打磨确认后定稿。不修改任何项目代码。细节：`references/plan-phase.md`。
+- **Plan** - 按需向人类澄清缺失需求、自动探索代码实现（含项目编码规范与快速验证通道）、基于软件工程科学指标给出单一**复杂度等级（`L1`–`L4`）**、`L4` 由人类拍板架构方向并由 coordinator 起草计划与拆解任务、`L1` 自动定稿推进、`L2`/`L3` 与人类多轮打磨确认后定稿。不修改任何项目代码。细节：`references/plan-phase.md`。
 - **Preflight** - 进入 Execute 的闸门（见下），含从对齐基线切出独立任务分支。
-- **Execute** - 按复杂度关联的委派策略实现定稿计划。细节：`references/execute-phase.md`。
-- **Verify** - 双轨独立记录（`工程检查` + `独立验收评审` 写入 `review.md`），随后由 coordinator 汇总各角色结果呈交人类本地审查确认。细节：`references/verify-phase.md`。
+- **Execute** - 对齐项目编码规范实现定稿计划，并在交出前执行快速验证通道（`build`、`typecheck`、`test`、`lint`、`format` / `prettier`）。细节：`references/execute-phase.md`。
+- **Verify** - 双轨独立记录：工程检查（项目声明检查、计划点名检查及仓库快速验证通道 `build`/`test`/`lint`/`prettier`）+ 多视角独立评审（`L2`+ 启动 **3 路并行隔离 `reviewer` subagent** 分别审查*意图正确性*、*代码复用/简洁度/编码规范*、*执行效率*），随后由 coordinator 汇总结果呈交人类本地审查确认。细节：`references/verify-phase.md`。
 - **Wrap-up** - 人类本地确认通过后触发的独立收尾步骤：趁会话上下文完整提炼 Lesson 入 `.agent/memory/`、沉淀项目内 ADR（及可选用户档案更新）、撰写/更新 `CHANGELOG.md`。细节：`references/wrap-up.md`。
 - **Submit** - 紧随 Wrap-up 完成交付：在任务分支提交已验证源码与收尾文档、推送并创建 **Draft MR**（或按人类要求仅本地提交），同步将本地 `kanban.md` 与外部任务源状态从 `WIP`/`In Progress` 更新为 `In Review`。细节：`references/submit-phase.md`。
 - **In Review** - 异步代码评审状态。当 MR 合并后（后续任务 Prepare 时自动检测或由人类告知），任务目录归档至 `.agent/tasks/completed/`，看板移入 `Completed`。
@@ -80,16 +79,16 @@ description: 端到端编排一个受跟踪的编码任务 - 准备、计划、�
 
 | 复杂度等级 | Explore（探索） | Plan 人类卡点 | Execute（实现） | Verify（评审） |
 |---|---|---|---|---|
-| **`L1`（低）** | coordinator 直接读（范围扩大时转派 `explorer`） | 一致性自检通过后**自动定稿**（不额外打断人类） | coordinator 直接实现或委派 `implementer` | 工程检查 + 隔离 `reviewer`（仅纯文档/笔误允许标注降级自审） |
-| **`L2`（中）** | 隔离委派 `explorer` | **须经人类审阅确认**（支持多轮打磨） | 隔离委派 `implementer` | 工程检查 + 隔离 `reviewer` |
-| **`L3`（高）** | 隔离委派 `explorer` + 只读 Spec/风险批判 | **须经人类多轮打磨与确认** | 隔离委派 `implementer`（可按依赖波次分片执行） | 工程检查 + 隔离 `reviewer` |
-| **`L4`（极高）** | 隔离委派 `explorer` 摸清边界 | **直接升级交由人类判断**（拆分任务或拍板架构） | 拆分降级或架构拍板后再执行 | 工程检查 + 隔离 `reviewer` |
+| **`L1`（低）** | coordinator 直接读（范围扩大时转派 `explorer`） | 一致性自检通过后**自动定稿**（不额外打断人类） | coordinator 直接实现或委派 `implementer`（对齐编码规范 + 快速验证） | 快速/声明检查 + 单路隔离 `reviewer` 覆盖三视角（仅纯文档/笔误允许标注降级自审） |
+| **`L2`（中）** | 隔离委派 `explorer` | **须经人类审阅确认**（支持多轮打磨） | 隔离委派 `implementer`（对齐编码规范 + 快速验证） | 快速/声明检查 + **3 路并行隔离 `reviewer`**（意图正确性 / 复用与规范 / 效率） |
+| **`L3`（高）** | 隔离委派 `explorer` + 只读 Spec/风险批判 | **须经人类多轮打磨与确认** | 隔离委派 `implementer`（可按波次分片，对齐编码规范 + 快速验证） | 快速/声明检查 + **3 路并行隔离 `reviewer`**（意图正确性 / 复用与规范 / 效率） |
+| **`L4`（极高）** | 隔离委派 `explorer` 摸清边界与备选方案 | **人类拍板架构方向并引领决策；由 coordinator 起草 `plan.md` 与任务拆解**交确认 | 隔离委派 `implementer`（按获批拆解或子任务执行） | 快速/声明检查 + **3 路并行隔离 `reviewer`** |
 
 **隔离到新上下文**的场景：
 
 - 需要**独立性** - `reviewer` 绝不能共享 `implementer` 的推理上下文；
-- **上下文卫生** - 代码库探索、`L2`/`L3` 编码实现，或审查较大 diff；
-- 工作**可并行**且互不依赖（如互不重叠的探索模块或独立的 `L3` 实现波次）。
+- **上下文卫生与专注度** - 代码库探索、`L2`+ 编码实现，或将 `L2`+ 评审拆分为聚焦单一维度的并行子 Agent 避免注意力稀释；
+- 工作**可并行**且互不依赖（如 Verify 的三路并行审查视角、互不重叠的探索模块或独立的 `L3` 实现波次）。
 
 若宿主或项目无法隔离、或不允许隔离，这是已文档化的回退而非静默替换：coordinator 遵守 `references/roles.md` 定义的同输出契约与写边界完成工作，在 journal 中明确记为**降级（degraded）**；若是评审，报为**没有独立 reviewer**，未能执行的检查标 `untested`。任务记录始终归 coordinator 维护。
 
@@ -150,7 +149,7 @@ coordinator 是主 agent，没有 brief。要调度某角色，把其 brief 连�
 - 委派与复杂度门槛偏好：是否允许使用 subagent，或更严格的计划审批要求（例如要求 `L1` 也经人类确认）；
 - 更严格的任务入口或发布默认值。
 
-受保护的核心约束不可静默绕过：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 升级交人类判断、Preflight 闸门、Wrap-up/Submit 前须经人类本地确认、`references/roles.md` 的写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。若覆盖项与受保护约束冲突，停下向人类确认。
+受保护的核心约束不可静默绕过：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 须人类拍板架构方向、Preflight 闸门、Wrap-up/Submit 前须经人类本地确认、`references/roles.md` 的写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。若覆盖项与受保护约束冲突，停下向人类确认。
 
 ## 会话结束
 

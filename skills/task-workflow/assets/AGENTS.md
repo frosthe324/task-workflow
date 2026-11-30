@@ -2,7 +2,7 @@
 
 This project uses the task-based agent coding workflow, delivered as the
 `task-workflow` skill. That skill is the entry point and owns the phase rules. This
-file declares project-specific structure and conventions.
+file declares project-specific structure, coding conventions, and verification checks.
 
 ## Directory structure
 
@@ -24,16 +24,15 @@ file declares project-specific structure and conventions.
 ## Read before starting
 
 1. This file - project structure, user-profile path, external task sources, baseline
-   branch, ADR/changelog locations, project checks, and overrides.
+   branch, coding standards, ADR/changelog locations, project checks, and overrides.
 2. The user profile at the path declared here (`<fill in per project>`, relative to
    the repository root or `~` per the host). No declaration, or placeholder still
    unfilled: skip the profile and note the skip in `journal.md`. Never create one or
    guess a location.
 3. `.agent/kanban.md` - the local board (current work status)
 4. `.agent/memory/MEMORY.md` - project judgments
-5. Declared project checks - the exact commands Verify runs
-   (`references/verify-phase.md`). No declaration: Verify runs the checks named in
-   `plan.md`.
+5. Coding standards & fast verification checks declared below (or discovered from repo
+   configs/manifests during Plan/Execute).
 
 <!-- Optional project declarations - uncomment and adapt what applies, or remove.
 
@@ -44,14 +43,18 @@ file declares project-specific structure and conventions.
 - Default baseline: `origin/master` (or `origin/main`). Prepare aligns the local
   checkout via `git pull --ff-only` when clean, and warns the human if the worktree is
   dirty or diverged so human and agent always read the same local code.
+- Coding standards: {e.g., `docs/coding-style.md`, ESLint + Prettier configs}. Both
+  `implementer` and `reviewer` align code with these rules.
 - Local ADR directory: `docs/adr/` (project-local architectural decision records).
 - Changelog: `CHANGELOG.md` (updated during Wrap-up for notable changes).
 - Memory tracking: `.agent/memory/` is {committed with the repository | gitignored}.
 
-## Project checks
+## Project checks (fast verification channels)
 
-- `npm test` - required, whole repo, Node 20 locally and in CI.
-- `npm run lint` - required, changed files only, same environment.
+- `npm run build` / `npm run typecheck` - required, compile & type safety.
+- `npm test` - required, unit & regression test suite.
+- `npm run lint` - required, static lint rules.
+- `npx prettier --check .` - required, code formatting consistency.
 - Benchmark script - advisory, manual runs only, developer machine.
 
 -->
@@ -69,11 +72,11 @@ When the human asks to start a task (e.g., `"start task PROJ-123"` / `"开始做
 2. Update `.agent/kanban.md` (`Backlog -> WIP`, or add a new `WIP` entry) and create
    `.agent/tasks/{task}/` from `assets/plan.md` and `assets/journal.md` automatically
    without asking for separate board permission.
-3. Enter `task-workflow` at **Plan**: clarify ambiguities -> explore code -> rate
-   **Complexity (`L1`–`L4`)** -> auto-finalize `L1`, iterate `L2`/`L3` plan with the
-   human, or escalate `L4` -> Execute -> Verify -> Human local confirmation ->
-   **Wrap-up & Submit** (lessons/ADR + `CHANGELOG.md` + commit + Draft MR + `In Review`
-   status sync).
+3. Enter `task-workflow` at **Plan**: clarify ambiguities -> explore code, coding
+   standards & fast checks -> rate **Complexity (`L1`–`L4`)** -> auto-finalize `L1`,
+   iterate `L2`/`L3` plan with the human, or let the human steer architecture on `L4`
+   while the coordinator drafts the plan & breakdown -> Execute -> Verify (fast checks +
+   parallel multi-angle review) -> Human local confirmation -> **Wrap-up & Submit**.
 
 ## Skills
 
@@ -92,8 +95,9 @@ Load on trigger via the host agent's skill mechanism. Full rules in the skill.
      user-profile rules), delegation preferences (subagents allowed?, stricter
      complexity gates such as requiring human plan sign-off on L1), and stricter entry
      or publication defaults. Protected rules - zero-guessing on ambiguity, L2/L3 plan
-     approval, L4 escalation, preflight, human confirmation before Wrap-up/Submit, role
-     write contracts, honest degraded/untested labels - cannot be silently bypassed.
+     approval, L4 human architectural sign-off, preflight, human confirmation before
+     Wrap-up/Submit, role write contracts, honest degraded/untested labels - cannot be
+     silently bypassed.
 
 - memory admission (project memory only): <fill in per project>
 -->

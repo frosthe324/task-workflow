@@ -7,18 +7,20 @@ Revision: {candidate SHA | exact working diff}
 
 ## Acceptance steps
 
-<!-- One line per acceptance step in plan.md, keyed by its number. -->
-- [ ] {n}. {step} - pass | fail | untested - <evidence>
+<!-- One line per acceptance step in plan.md, keyed by its number (Lens A). -->
+- [ ] {n}. {step} - pass | fail | untested - {evidence}
 
 ## Engineering checks
 
-<!-- One line per named check - project-declared or plan-named. Missing or failing
-     required checks block Wrap-up/Submit; advisory results never replace acceptance verdicts. -->
+<!-- Fast verification channels (build/typecheck/test/lint/prettier), project-declared
+     checks, and plan-named checks. Missing or failing required checks block Wrap-up/Submit. -->
 - {check name} - required | advisory - pass | fail | untested - {revision or diff} - {evidence}
 
-## Code issues
+## Multi-angle review findings
 
-- {path}:{line} - {issue}
+<!-- Synthesized & deduplicated across Lens A (bug/safety), Lens B (reuse/simplicity &
+     coding standards), and Lens C (efficiency). Write "None" when clean. -->
+- [{bug/safety | standards | reuse/simplicity | efficiency}] `{path}:{line}` - {finding}
 
 ## Plan gaps
 
@@ -27,4 +29,4 @@ Revision: {candidate SHA | exact working diff}
 
 ## Verdict
 
-{pass / fail} - {on pass: hand review summary + wrap-up preview to human for local confirmation; on fail: return to Plan or Execute}
+{pass / fail} - {on pass: hand review summary + wrap-up preview to human for local confirmation; on fail: return to Execute or Plan}

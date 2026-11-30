@@ -27,29 +27,36 @@ skill; `README.md` describes what it contains and how to install it.
     with a high-risk floor rule (`L3` minimum for any One-Way Door).
   - Complexity-driven human gates and role delegation: `L1` auto-finalizes `plan.md` to
     minimize human interruption; `L2`/`L3` iterate `plan.md` with human review (`L3`
-    adding an isolated read-only spec/risk critique); `L4` escalates directly to the
-    human for decomposition or architectural judgment.
-- **Declared project checks** in `.agent/AGENTS.md` - exact approved commands or CI
-  checks marked `required` or `advisory`, paired with explicit task-level checks in
-  `plan.md`.
+    adding an isolated read-only spec/risk critique); on `L4`, the human decides
+    architectural direction while the coordinator drafts `plan.md` and the step-by-step
+    task breakdown.
+- **Parallel 3-lens Verify, coding-standards alignment & fast verification channels**
+  (`references/verify-phase.md`, `references/execute-phase.md`, `references/roles.md`,
+  `assets/AGENTS.md`):
+  - Both `implementer` and `reviewer` actively search and align with repository coding
+    standards (`.agent/AGENTS.md`, style guides, linter/formatter rules, local module
+    idioms) and reuse existing utilities.
+  - Fast repository verification channels (`build`, `typecheck`, `test`, `lint`,
+    `format` / `prettier`) are discovered in Plan and executed in both Execute and
+    Verify alongside declared project checks.
+  - Inspired by Claude Code's `/simplify` workflow, `L2`+ Verify dispatches **three
+    parallel isolated `reviewer` subagents** covering complementary lenses (*Intent,
+    Correctness & Safety*, *Reuse, Simplicity & Coding Standards*, and *Efficiency*),
+    deduplicating findings and fixing actionable issues via Execute before handing off
+    to the human.
 
 ### Changed
 
 - **Post-confirmation Wrap-up & Submit closeout** (`references/verify-phase.md`,
   `references/wrap-up.md`, `references/submit-phase.md`):
-  - After Verify passes both tracks (engineering checks + independent `reviewer`), the
-    coordinator presents a consolidated review summary and Wrap-up preview for **human
-    local confirmation**.
+  - After Verify passes both tracks, the coordinator presents a consolidated review
+    summary and Wrap-up preview for **human local confirmation**.
   - Once confirmed locally, **Wrap-up** runs immediately as a dedicated closeout step
     while session context is intact: distilling project-local `.agent/memory/` lessons,
     writing approved in-repo ADRs, and updating `CHANGELOG.md`, followed directly by
     **Submit** (committing on the task branch, pushing and opening a **Draft MR** by
     default or holding locally via Track A, and transitioning task status from
     `WIP`/`In Progress` to `In Review` in both `kanban.md` and external trackers).
-- **Two-track Verify & evidence freshness** (`references/verify-phase.md`): engineering
-  check outcomes and independent acceptance verdicts are recorded separately in
-  `review.md`; stale evidence is invalidated when inputs change, and missing `required`
-  checks block closeout.
 - **Extensible role matrix** (`SKILL.md`, `references/roles.md`): `explorer`,
   `implementer`, and `reviewer` delegation scales directly with `L1`–`L4` complexity,
   removing hardcoded prohibitions against future role extensions (such as dedicated QA).
@@ -57,6 +64,8 @@ skill; `README.md` describes what it contains and how to install it.
   `references/user-profile.md`, `assets/AGENTS.md`): `.agent/memory/` storage policy
   and the user-profile path are declared per project in `.agent/AGENTS.md` rather than
   hardcoding `~/.agents/user-profile.md`.
+- Removed the obsolete pre-v1.0 legacy `handoff.md` fallback note from `SKILL.md`
+  resume instructions (`journal.md` `## handoff notes` is the sole handoff mechanism).
 - Mirrored all updates across `skills/task-workflow/` and
   `locales/zh/skills/task-workflow/`.
 

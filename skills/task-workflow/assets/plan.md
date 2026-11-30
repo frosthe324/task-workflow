@@ -3,7 +3,7 @@
 > Source: {external task URL/ID, prompt, or local kanban}
 > Created: {yyyy-MM-dd}
 > Complexity: {L1 | L2 | L3 | L4} — {1-line justification across dispersion / coupling / reversibility / Cynefin / oracle}
-> Status: draft | final        <!-- L1 auto-finalizes after check; L2/L3 require human approval before "final" -->
+> Status: draft | final        <!-- L1 auto-finalizes after check; L2+ require human approval before "final" -->
 
 ## Goal
 
@@ -12,18 +12,18 @@
 ## Change list
 
 <!-- One line per step. IDs are stable; the journal references them. Execute follows
-     dependency order, not ID values. -->
+     dependency order, not ID values, and aligns with project coding standards. -->
 - [ ] T1 - {task} - files: `{path}` - depends: -
 - [ ] T2 - {task} - files: `{path}` - depends: T1
 
 ## Tests
 
-<!-- Name each check and how it runs, and which proof form each acceptance step uses:
-     a regression that fails before the change and passes after it for behavioral work
-     (when feasible), or the existing regression suite for mechanical work. Where
-     automation is infeasible, state the exception and substitute evidence. Include
-     applicable checks declared in `.agent/AGENTS.md`. -->
-{what will be added or run, and how}
+<!-- Include fast repository verification channels (build, typecheck, test, lint,
+     format / prettier), checks declared in `.agent/AGENTS.md`, and task-specific tests.
+     State the proof form each acceptance step uses: failing-then-passing regression for
+     behavioral work (when feasible), or existing regression suite for mechanical work.
+     Where automation is infeasible, state the exception and substitute evidence. -->
+{fast verification commands + task-specific tests to add/run}
 
 ## Acceptance steps
 
