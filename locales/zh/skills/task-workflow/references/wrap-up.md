@@ -4,6 +4,18 @@
 
 输入：`plan.md`、`journal.md`、`review.md`。输出：记忆案例 + 索引更新，`.agent/AGENTS.md` 声明了档案时更新用户档案，任务移入 `completed/`，看板与 completed 索引更新。
 
+## 进入条件
+
+Wrap-up 只有一个触发点：人类报告 merge request 已批准或已合并。以下都不是进入条件：
+
+- 从未 push 的仅本地 commit；
+- 一次绿的 CI 运行；
+- 工作未完成时会话结束 - 那是 handoff notes（`references/handoff-notes.md`），任务留在原处。
+
+人类未报告评审结果时，问。不要凭你没读过的 merge request 状态去推断，也绝不在猜测上归档。
+
+项目要求的 `CHANGELOG.md` 记录属于计划的改动清单，已在 Verify 中验证。绝不在这里事后追加 - Verify 之后写的 changelog 是未验证内容。缺失必需的记录是计划缺口：回到最早需要修订的阶段。
+
 ## 清单
 
 ### 1. 建立基线
@@ -22,6 +34,7 @@
 |---|---|
 | 可复用的跨任务判断、权衡、方法 | `.agent/memory/` 案例 -> `references/knowledge.md` |
 | 与用户相关但与项目无关的偏好 | 用户档案（路径在 `.agent/AGENTS.md` 中声明）-> `references/user-profile.md` |
+| 应写进架构记录的持久决策 | 按项目既有规则与已声明的落点，提给人类 |
 | 仅对本任务有效的临时约定 | 留在 journal |
 | 代码结构、改了哪些文件、VCS 历史 | 哪里都不去 - 仓库自己会记住 |
 
@@ -36,6 +49,10 @@
 ### 5. 更新用户档案 -> `references/user-profile.md`
 
 仅当 `.agent/AGENTS.md` 声明了档案路径时。未声明或仍是占位符：干净地跳过这一步，在 journal 中记下这次跳过 - 绝不创建档案文件，绝不猜位置，也绝不因此阻塞归档。
+
+### 5b. 绝不在已声明的落点之外写入
+
+记忆案例与档案更新只写进项目声明的路径，别处都不写：wiki、文档站、tracker 页面一律不自动写。ADR 或等价的持久决策记录是**提给人类**的 - 人类批准、落点已声明，才按项目既有规则写入。
 
 ### 6. 归档
 

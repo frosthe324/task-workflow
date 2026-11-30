@@ -11,12 +11,19 @@
 ## Change list
 
 <!-- One line per step. IDs are stable; the journal references them. Execute follows
-     dependency order, not ID values. -->
+     dependency order, not ID values. A project policy that requires a changelog or
+     release note puts that entry here too, so Verify covers it before the commit. -->
 - [ ] T1 - {task} - files: `{path}` - depends: -
 - [ ] T2 - {task} - files: `{path}` - depends: T1
 
 ## Tests
 
+<!-- Name each check and how it runs, and which proof form each acceptance step uses:
+     a regression that fails before the change and passes after it for behavioural work
+     (when feasible), the existing unchanged regression for mechanical work. Where a
+     form is not feasible, name the exception and the substitute evidence. The exact
+     approved commands come from those declared in `.agent/AGENTS.md`; never invent a
+     smaller substitute here. -->
 {what will be added or changed, and how it will be run}
 
 ## Acceptance steps

@@ -55,11 +55,11 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 澄清只有一套策略，无论发生在何处：首次**澄清**、引入新歧义的反馈轮，以及 Execute 或 Verify 之后回到 Plan，都遵循 `references/plan-phase.md`。只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接回到 Execute。
 
 - **Prepare** - 新任务的入口契约：只读的 intake 与核验过的基线，其后才是看板与记录的写入。不是持久化的阶段。细节：`references/prepare-phase.md`。
-- **Plan** - 与人类澄清、决定是否 explore、按需 explore、起草计划、与人类迭代、定稿。不碰任何项目代码。细节：`references/plan-phase.md`。
+- **Plan** - 与人类澄清、独立于工作量规模选定风险路线（direct / standard / elevated）、按需 explore、在 elevated 路线批判 spec、起草计划、与人类迭代、定稿。不碰任何项目代码。细节：`references/plan-phase.md`。
 - **Preflight** - 进入 Execute 的闸（见下）。
 - **Execute** - 实现定稿的计划。细节：`references/execute-phase.md`。
-- **Verify** - 对照计划的验收步骤做独立评审。细节：`references/verify-phase.md`。
-- **Submit** - commit、push、开 merge request。细节：`references/submit-phase.md`。
+- **Verify** - 两条分别记录的轨道：项目与计划点名的工程检查，以及逐条验收步骤的独立评审。细节：`references/verify-phase.md`。
+- **Submit** - commit，随后要么仅本地搁置，要么已授权的 push 与 draft merge request。细节：`references/submit-phase.md`。
 - **In Review** - 异步；人类评审 merge request。由看板的 `In Review` 列跟踪。不是 agent 阶段。
 - **Wrap-up** - 提炼并归档。细节：`references/wrap-up.md`。
 
@@ -97,6 +97,8 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 | reviewer | 独立验证 | 无（只读） |
 
 coordinator 是主 agent，没有 brief。要担任某角色，把其 brief 连同任务细节装载进一个隔离上下文；委派的机制本身由宿主 agent 负责，不属本 skill。
+
+Verify 的两条轨道都不需要第四个角色：工程检查是通过任何被允许的宿主能力运行的命令，elevated 路线的 spec 批判是对 explorer brief 的范围化使用。
 
 ## Journal 分段
 

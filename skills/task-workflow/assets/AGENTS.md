@@ -31,6 +31,9 @@ file declares project-specific structure and conventions.
    exist. Never create one and never guess a location.
 3. `.agent/kanban.md` - the board (current work status)
 4. `.agent/memory/MEMORY.md` - project judgments
+5. Any declared project checks - the exact commands Verify runs
+   (`references/verify-phase.md`). No declaration: Verify uses only the checks a plan
+   names.
 
 <!-- Optional declarations, plain prose - uncomment and fill in if they apply, or
      delete this block. The skill reads them as project facts, not as a schema and not
@@ -43,6 +46,13 @@ file declares project-specific structure and conventions.
   source only and never infers a tracker from a task ID.
 - Default baseline: `origin refs/heads/main`. The coordinator fetches exactly this
   remote and full ref and records the commit SHA it read.
+
+## Project checks
+
+- `npm test` - required, whole repo, Node 20 locally and in CI.
+- `npm run lint` - required, changed files only, same environment.
+- The CI job `unit` - required, the pipeline of the merge request's commit.
+- A benchmark script - advisory, manual runs only, developer machine.
 
 -->
 

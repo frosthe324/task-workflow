@@ -87,14 +87,17 @@ answers that still hold, and take a clear code-only fix straight to Execute.
 - **Prepare** - entry contract for a new task: read-only intake and a verified
   baseline, then the board and record writes. Not a persisted phase.
   Details: `references/prepare-phase.md`.
-- **Plan** - clarify with the human, decide whether to explore, explore if needed,
-  draft the plan, iterate with the human, finalize. No project code is touched.
+- **Plan** - clarify with the human, pick a risk route (direct, standard, elevated)
+  separately from the effort size, explore if needed, critique the spec on the elevated
+  route, draft the plan, iterate with the human, finalize. No project code is touched.
   Details: `references/plan-phase.md`.
 - **Preflight** - the gate into Execute (below).
 - **Execute** - implement the finalized plan. Details: `references/execute-phase.md`.
-- **Verify** - independent review against the plan's acceptance steps.
-  Details: `references/verify-phase.md`.
-- **Submit** - commit, push, open the merge request. Details: `references/submit-phase.md`.
+- **Verify** - two tracks recorded separately: the engineering checks the project and
+  the plan name, and independent review of each acceptance step. Details:
+  `references/verify-phase.md`.
+- **Submit** - commit, then either a local-only hold or an authorized push and draft
+  merge request. Details: `references/submit-phase.md`.
 - **In Review** - asynchronous; the human reviews the merge request. Tracked by the
   board's `In Review` column. Not an agent phase.
 - **Wrap-up** - distill and archive. Details: `references/wrap-up.md`.
@@ -147,6 +150,10 @@ Three delegable roles, defined in `references/roles.md`:
 The coordinator is the main agent and has no brief. To fill a role, load its brief
 into an isolated context together with the task details; the delegation mechanism
 itself is the host agent's concern, not this skill's.
+
+Neither Verify track needs a fourth role: the engineering checks are commands run
+through any allowed host capability, and the elevated-route spec critique is a scoped
+use of the explorer brief.
 
 ## Journal sections
 

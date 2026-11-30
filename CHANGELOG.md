@@ -5,6 +5,24 @@ skill; `README.md` describes what it contains and how to install it.
 
 ## [Unreleased]
 
+### Added
+
+- **Prepare**, the entry contract for a new task (`references/prepare-phase.md`):
+  read-only intake and a verified baseline before any board or task-record write.
+- **Risk routing in Plan** (`references/plan-phase.md`): a size-independent route -
+  `direct`, `standard`, or `elevated` - chosen from four recorded inputs (scope and
+  coupling, uncertainty, impact and reversibility, proof readiness). Size stays an effort
+  estimate, and elevated overrides it for authentication or permissions, public contract
+  compatibility, migration or data loss, hard rollback, and coupled cross-system change.
+  The elevated route adds a read-only spec critique scoped from the existing explorer
+  brief, which returns open blockers and evidence gaps and cannot choose the solution,
+  approve the plan, or replace Verify. No fourth role is added.
+- **Declared project checks** in `.agent/AGENTS.md` - exact approved commands or an
+  existing CI check, marked `required` or `advisory`, with applicability and
+  environment. A task-specific check can be authorized explicitly in the finalized
+  plan; ticket text cannot. There is no mandatory gate file, and no command is
+  auto-detected.
+
 ### Changed
 
 - `references/knowledge.md`: project memory is now described as **bound to the
@@ -14,6 +32,25 @@ skill; `README.md` describes what it contains and how to install it.
   agent need not guess. The wording previously required cases to "travel with the
   repo" and be reviewable, which dictated storage policy to the user. The self-check's
   baseline note no longer asserts that `memory/` is typically tracked.
+- **Verify is two tracks.** Engineering check outcomes and intent acceptance are
+  recorded separately - in the journal as raw evidence, and in `review.md` under an
+  Engineering checks section of its own. A missing required check blocks Submit even
+  when intent passes, and an advisory result never replaces an acceptance verdict. Proof
+  form comes from the plan - failing-then-passing regression for behavioral work where
+  feasible, existing regression proof for mechanical work.
+- **Evidence reuse is explicit.** A prior revision is not automatically green at the
+  current one; a result is reused only when its inputs and scope are demonstrably
+  unchanged, and the reason is recorded.
+- **Submit handles local-only work.** An authorization may cover a stated batch, and a
+  commit may stop there: no push, merge request, remote CI call, or tracker write, with
+  the board staying in `WIP`. Publication is tied to the verified publish range, so
+  later commits on an advanced branch cannot ride an old approval. Publication defaults
+  to a draft merge request, and the link is recorded before the board moves to
+  `In Review`.
+- **Wrap-up has one trigger** - the human reports the merge request approved or merged.
+  A local commit, a green CI run, or a session ending is not an archive gate.
+  Project-required changelog entries belong to the plan and Verify, never a post-Verify
+  append.
 
 ## [1.0.0] - 2026-10-28
 

@@ -38,8 +38,9 @@ The task has six user-facing stages. Prepare establishes the task context and
 baseline before board or task-record writes. Existing tasks follow the separate
 [resume path](skills/task-workflow/SKILL.md#entry) without repeating Prepare.
 Clarify is the first step of Plan. Wrap-up groups the internal Submit phase, the
-asynchronous In Review state, and final Wrap-up. The phases recorded in `journal.md`
-and their gates are unchanged.
+asynchronous In Review state, and final Wrap-up. The phase names recorded in
+`journal.md` and the Preflight gate are unchanged; Verify now also gates on the required
+engineering evidence, not on the acceptance review alone.
 
 ```mermaid
 flowchart TD
@@ -55,13 +56,16 @@ flowchart TD
     AGREED -->|New ambiguity| CLARIFY
     AGREED -->|Yes| PREFLIGHT["Preflight: check VCS, worktree and task branch"]
     PREFLIGHT -->|Pass| EXECUTE["Execute the plan and record evidence"]
-    EXECUTE --> VERIFY["Verify each acceptance step"]
+    EXECUTE --> VERIFY["Verify: engineering checks + independent acceptance review"]
     VERIFY -->|Rework needed| REWORK["Re-enter the earliest phase that needs revision"]
-    VERIFY -->|All steps pass; no plan gaps| PROCEED{"Human authorizes publication?"}
-    PROCEED -->|Yes| SUBMIT
+    VERIFY -->|Acceptance steps and required engineering checks pass, no plan gaps| PROCEED{"Human authorizes publication or a local-only commit?"}
+    PROCEED -->|Authorized| SUBMIT
     subgraph WRAP_UP["Wrap-up"]
-        SUBMIT["Submit: commit, push and open MR"]
-        SUBMIT --> REVIEW["In Review: wait for human review"]
+        SUBMIT["Submit: commit the verified diff if not yet committed"]
+        SUBMIT -->|Local-only hold| HOLD["Hold: record SHA and the steps held"]
+        HOLD -->|Later explicit authorization| PUBLISH
+        SUBMIT -->|Publication authorized| PUBLISH["Publish: authorized push and draft MR"]
+        PUBLISH --> REVIEW["In Review: wait for human review"]
         REVIEW -->|Human reports approval or merge| ARCHIVE["Distill lessons and archive"]
     end
 ```
@@ -72,13 +76,17 @@ flowchart TD
 | **Clarify** | Investigate facts first. Ask the human only for unresolved decisions, with a recommendation. Do not guess missing requirements. | decisions in journal |
 | **Plan** | Explore as needed, then draft and finalize the plan with the human. Do not edit project code. | `plan.md` |
 | **Execute** | Pass Preflight, implement the finalized plan, and run its checks. | code + journal |
-| **Verify** | Independently assess each acceptance step, or report a degraded self-check. | `review.md` |
-| **Wrap-up** | With human authorization, publish the work for review. After the human reports MR approval or merge, distill lessons and archive. | MR link + memory + archive |
+| **Verify** | Run the declared engineering checks and have every acceptance step verified independently, as two separate tracks. | `review.md` |
+| **Wrap-up** | With human authorization, publish the work as a draft MR - or hold the commit locally and record the steps held. Only after the human reports MR approval or merge: distill lessons and archive. | MR link + memory + archive |
 
 Preflight is a gate into Execute, not a stage. A blocked gate does not advance.
 When work must be redone, the coordinator picks the earliest phase that needs
 revision. If the session ends before the task is done, write handoff notes in
 `journal.md`; do not archive it.
+
+A local-only commit is a valid Submit outcome, not a review state: nothing is
+published, the board stays in `WIP`, and Wrap-up waits for the human's report. Resuming
+from the hold publishes without committing again.
 
 ## The roles
 

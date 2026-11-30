@@ -6,6 +6,24 @@ Inputs: `plan.md`, `journal.md`, `review.md`. Outputs: memory cases + index upda
 profile updates when `.agent/AGENTS.md` declares a profile, the task moved to
 `completed/`, and board + completed-index updates.
 
+## Entry conditions
+
+Wrap-up has exactly one trigger: the human reports the merge request approved or merged.
+None of these is an entry:
+
+- a local-only commit that was never pushed;
+- a green CI run;
+- the session ending while work is open - that is handoff notes
+  (`references/handoff-notes.md`), and the task stays where it is.
+
+If the human has not reported the review outcome, ask. Do not infer it from a merge
+request state you did not read, and never archive on a guess.
+
+A `CHANGELOG.md` entry the project requires is part of the plan's change list and was
+verified in Verify. Never append one here as an afterthought - a changelog written after
+Verify is unverified content. A missing required entry is a plan gap: re-enter the
+earliest phase that needs revision.
+
 ## Checklist
 
 ### 1. Establish baseline
@@ -25,6 +43,7 @@ sequences) are what give a judgment its bite, and recall cannot reproduce them.
 |---|---|
 | Reusable cross-task judgments, trade-offs, methods | `.agent/memory/` case -> `references/knowledge.md` |
 | User-related, project-agnostic preferences | the user profile (path declared in `.agent/AGENTS.md`) -> `references/user-profile.md` |
+| A durable decision that belongs in an architecture record | proposed to the human under the project's existing rule and declared home |
 | Temporary conventions, only this task | Leave in the journal |
 | Code structure, changed files, VCS history | Nowhere - the repo remembers itself |
 
@@ -44,6 +63,13 @@ its self-check to confirm both layers are in sync.
 Only when `.agent/AGENTS.md` declares a profile path. An undeclared or still
 placeholder path: skip this step cleanly and note the skip in the journal - never
 create a profile file, never guess a location, and never block the archive on it.
+
+### 5b. Never write outside the declared homes
+
+Memory cases and profile updates go to the paths the project declares, and nowhere
+else: no wiki, documentation site, or tracker page is written automatically. An ADR or
+equivalent durable decision record is **proposed** - the human approves it, its home is
+declared, and only then is it written under the project's existing rules.
 
 ### 6. Archive
 

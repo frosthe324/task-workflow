@@ -25,6 +25,7 @@
 2. 此处声明的路径上的用户档案（`<fill in per project>`，相对仓库根或按宿主的 `~`）。未声明，或占位符未填：跳过档案，在任务记录存在后把这次跳过记入 journal。绝不自行创建，也绝不猜位置。
 3. `.agent/kanban.md` - 看板（当前工作状态）
 4. `.agent/memory/MEMORY.md` - 项目判据
+5. 任何已声明的项目检查 - Verify 实际运行的确切命令（`references/verify-phase.md`）。未声明时，Verify 只使用计划点名的检查。
 
 <!-- 可选声明，普通文字 - 适用时取消注释并填写，不适用则删掉这块。skill 把它们当项目事实读取，不是 schema，也不是覆盖项；不写同样有效，此时 coordinator 会问人类，而不是自行推断。
 
@@ -32,6 +33,13 @@
 
 - Task source: `.agent/kanban.md` 的 Backlog 条目。coordinator 只读这一个来源，绝不从任务 ID 推断 tracker。
 - Default baseline: `origin refs/heads/main`。coordinator 精确拉取这个远端与完整 ref，并记录它读到的提交 SHA。
+
+## Project checks
+
+- `npm test` - required，整库，Node 20，本地与 CI 一致。
+- `npm run lint` - required，仅改动文件，同环境。
+- CI job `unit` - required，merge request 提交所在的流水线。
+- 某个 benchmark 脚本 - advisory，仅手动运行，开发者机器。
 
 -->
 
