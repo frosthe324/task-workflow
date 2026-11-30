@@ -11,6 +11,7 @@ skills/task-workflow/
 ├── SKILL.md          # entry point: the phase state machine and the preflight gate
 ├── references/       # phase and role detail, loaded on demand
 │   ├── roles.md               # explorer / implementer / reviewer briefs
+│   ├── prepare-phase.md
 │   ├── plan-phase.md
 │   ├── execute-phase.md
 │   ├── verify-phase.md
@@ -33,22 +34,51 @@ locales/zh/           # Chinese variant, mirroring skills/task-workflow/
 
 ## The phases
 
-```
-Plan -> [preflight] -> Execute -> Verify -> Submit -> (In Review) -> Wrap-up
+The task has six user-facing stages. Prepare establishes the task context and
+baseline before board or task-record writes. Existing tasks follow the separate
+[resume path](skills/task-workflow/SKILL.md#entry) without repeating Prepare.
+Clarify is the first step of Plan. Wrap-up groups the internal Submit phase, the
+asynchronous In Review state, and final Wrap-up. The phases recorded in `journal.md`
+and their gates are unchanged.
+
+```mermaid
+flowchart TD
+    START{"New or resumed task?"}
+    START -->|New| PREPARE["Prepare: read the task source, verify the baseline, take the board task"]
+    START -->|Resume| RESUME["Take a local snapshot; re-enter the phase in journal.md"]
+    PREPARE --> CLARIFY["Clarify: check facts and identify open decisions"]
+    CLARIFY -->|Open decisions| ASK["Ask the human with a recommendation"]
+    ASK --> CLARIFY
+    CLARIFY -->|Requirements settled| PLAN["Plan: explore as needed and draft the plan"]
+    PLAN --> AGREED{"Human agrees and plan is final?"}
+    AGREED -->|Revise plan| PLAN
+    AGREED -->|New ambiguity| CLARIFY
+    AGREED -->|Yes| PREFLIGHT["Preflight: check VCS, worktree and task branch"]
+    PREFLIGHT -->|Pass| EXECUTE["Execute the plan and record evidence"]
+    EXECUTE --> VERIFY["Verify each acceptance step"]
+    VERIFY -->|Rework needed| REWORK["Re-enter the earliest phase that needs revision"]
+    VERIFY -->|All steps pass; no plan gaps| PROCEED{"Human authorizes publication?"}
+    PROCEED -->|Yes| SUBMIT
+    subgraph WRAP_UP["Wrap-up"]
+        SUBMIT["Submit: commit, push and open MR"]
+        SUBMIT --> REVIEW["In Review: wait for human review"]
+        REVIEW -->|Human reports approval or merge| ARCHIVE["Distill lessons and archive"]
+    end
 ```
 
-| Phase | What happens | Artifact |
+| Stage | What happens | Artifact |
 |---|---|---|
-| **Plan** | clarify with the human, decide whether to explore, explore if needed, draft and finalize the plan. No project code is touched. | `plan.md` |
-| **Preflight** | the gate into Execute: repository present, worktree clean, branch in place, plan finalized. | - |
-| **Execute** | implement the finalized plan and run its tests. | code + journal |
-| **Verify** | independent review against the plan's acceptance steps. | `review.md` |
-| **Submit** | commit, push, open the merge request. | MR link (journal) |
-| **In Review** | asynchronous; the human reviews the merge request. Tracked on the board. | - |
-| **Wrap-up** | distill experience into memory, archive the task. | memory + archive |
+| **Prepare** | Read the declared task source and record a verified baseline - read-only, and before any board or record write. Then take or authorize the board task. On resume: take a local snapshot and read the journal phase. | task directory + journal |
+| **Clarify** | Investigate facts first. Ask the human only for unresolved decisions, with a recommendation. Do not guess missing requirements. | decisions in journal |
+| **Plan** | Explore as needed, then draft and finalize the plan with the human. Do not edit project code. | `plan.md` |
+| **Execute** | Pass Preflight, implement the finalized plan, and run its checks. | code + journal |
+| **Verify** | Independently assess each acceptance step, or report a degraded self-check. | `review.md` |
+| **Wrap-up** | With human authorization, publish the work for review. After the human reports MR approval or merge, distill lessons and archive. | MR link + memory + archive |
 
-Phases are **re-enterable**; there are no hardcoded back-edges. When work must be
-redone, the coordinator picks the earliest phase that needs revision.
+Preflight is a gate into Execute, not a stage. A blocked gate does not advance.
+When work must be redone, the coordinator picks the earliest phase that needs
+revision. If the session ends before the task is done, write handoff notes in
+`journal.md`; do not archive it.
 
 ## The roles
 
@@ -94,11 +124,28 @@ notes and wrap-up are `references/` inside `task-workflow`; do not install them
 separately. `scripts/install.mjs` retires those older standalone copies into
 `~/.agents/skill-backups/` if it finds them.
 
+## Dependencies
+
+| Tool or skill | Used for | When needed |
+|---|---|---|
+| `git` | Inspect status and history, fetch an exact declared remote ref, commit and push. | Git projects only. |
+| `glab` | Open GitLab merge requests. | GitLab publication only; an equivalent client can be used. |
+| `ls`, `grep`, `rg` | Inspect candidate files, search content, and check references. | Shell examples; equivalent host tools can be used. |
+| `basename`, `sed`, `sort` | Normalize paths and deduplicate results in memory-check examples. | Only when running those shell examples. |
+| `cp`, `mv` | Copy scaffolding and move completed task directories. | Shell examples; equivalent file operations can be used. |
+| `node` (Node.js) | Run `scripts/install.mjs`. | Only when using the installer, not when running the skill. |
+| `grill-me`, `grilling` | Guide clarification, in that preference order. | Optional; use built-in clarification rounds if neither is available. |
+| `caveman` | Style internal task and memory records. | Optional; fall back to the project writing style. |
+
+No Jira or Confluence connector is bundled or required by the skill. Prepare can
+use a declared tracker through an existing read tool, the local board, or
+requirements the human supplies.
+
 ## Agent-agnostic design
 
-- **No hard tool names.** The skill describes capabilities, not tools. Delegation,
-  exploration, and review are roles and output contracts; how an isolated context is
-  provided is the host agent's concern.
+- **Portable contracts.** The skill specifies capabilities and outputs. Named
+  tools are examples or optional integrations; the host supplies delegation and
+  isolation.
 - **Roles are briefs, not agent definitions.** No dependency on any vendor's
   sub-agent format.
 - **Pure Markdown + templates.** Artifacts are plain files; the store is a directory

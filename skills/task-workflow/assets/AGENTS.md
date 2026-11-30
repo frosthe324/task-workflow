@@ -23,7 +23,8 @@ file declares project-specific structure and conventions.
 
 ## Read before starting
 
-1. This file - project structure, the declared user profile, and overrides.
+1. This file - project structure, the declared user profile, the optional task source
+   and default baseline, and overrides.
 2. The user profile at the path declared here (`<fill in per project>`, relative to
    the repository root or `~` per the host). No declaration, or the placeholder still
    unfilled: skip the profile and note the skip in the journal once the task records
@@ -31,18 +32,35 @@ file declares project-specific structure and conventions.
 3. `.agent/kanban.md` - the board (current work status)
 4. `.agent/memory/MEMORY.md` - project judgments
 
+<!-- Optional declarations, plain prose - uncomment and fill in if they apply, or
+     delete this block. The skill reads them as project facts, not as a schema and not
+     as an override; leaving them out is valid, and the coordinator then asks the human
+     instead of inferring.
+
+## Task source and baseline
+
+- Task source: the Backlog entries in `.agent/kanban.md`. The coordinator reads this
+  source only and never infers a tracker from a task ID.
+- Default baseline: `origin refs/heads/main`. The coordinator fetches exactly this
+  remote and full ref and records the commit SHA it read.
+
+-->
+
 ## Task start
 
 Tasks are created by the human by default. The coordinator adds a board entry only on
 explicit human authorization, and records that authorization in the journal's
 `## Decisions` once the task records exist. Without it, ask the human first.
 
-1. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
+1. Run the skill's **Prepare** contract (`references/prepare-phase.md`): read the
+   declared task source and record a verified baseline. Both are read-only, and the
+   facts are reported in chat until the task records exist.
+2. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
    If it is not on the board and the human has not authorized the coordinator to add
    it, ask the human.
-2. Create `.agent/tasks/{task}/` and copy the `plan.md` and `journal.md` templates
-   from the skill's `assets/`.
-3. Enter the `task-workflow` skill at the **Plan** phase.
+3. Create `.agent/tasks/{task}/` and copy the `plan.md` and `journal.md` templates
+   from the skill's `assets/`, then file the Prepare summary under `## Findings`.
+4. Enter the `task-workflow` skill at the **Plan** phase.
 
 ## Skills
 

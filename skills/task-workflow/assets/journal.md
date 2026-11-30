@@ -16,7 +16,8 @@
 
 ## Findings
 
-<!-- Exploration output (explorer role). -->
+<!-- Exploration output (explorer role), plus the Prepare intake and baseline summary
+     once the records exist. -->
 {...}
 
 ## Pending verification / decisions

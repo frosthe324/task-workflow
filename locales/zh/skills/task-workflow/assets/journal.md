@@ -16,7 +16,7 @@
 
 ## Findings
 
-<!-- explore 产出（explorer 角色）。 -->
+<!-- explore 产出（explorer 角色），以及任务记录存在后的 Prepare intake 与基线汇总。 -->
 {...}
 
 ## 待验 / 待决

@@ -32,20 +32,16 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 
 ## 入口
 
-先读项目的 `.agent/AGENTS.md`：它声明用户档案位置与默认策略的偏离（见「项目覆盖」）。相对路径从仓库根解析；`~` 按宿主的家目录约定展开。
+先读项目的 `.agent/AGENTS.md`：它声明用户档案位置、默认策略的偏离（见「项目覆盖」），并可选地声明项目的任务来源与默认基线。相对路径从仓库根解析；`~` 按宿主的家目录约定展开。
+
+**Prepare** 是新任务的入口契约，其顺序由 `references/prepare-phase.md` 拥有：先只读的 intake 与核验过的基线，其后才是看板与记录的写入。开始新任务前先读它。
 
 任务默认由人类创建。coordinator 只在人类显式授权时添加看板条目，并在任务记录存在后把该授权记入 journal 的 `## Decisions`。没有这项授权，先问人类。
 
-1. 读 `.agent/kanban.md`，取选定的任务，Backlog -> WIP。
-   若任务不在看板上且人类未授权 coordinator 添加，则问人类。
-2. 读 `.agent/AGENTS.md` 声明的路径上的用户档案，以及 `.agent/memory/MEMORY.md`。未声明或占位符未填：跳过用户档案，在任务记录存在后把这次跳过记入 journal；绝不创建档案，也不猜文件系统位置。
-3. 创建 `.agent/tasks/{task}/`，把 `assets/plan.md` 和 `assets/journal.md` 复制进去。
-4. 从 **Plan** 阶段进入状态机。
-
 继续一个已有目录的任务：
 
-1. 先建立实时基线，而不是会话开始时的快照：
-   `git status --short && git log --oneline -5`（非 Git：记录 VCS 状态）。
+1. 先取一份新鲜的本地快照，而不是会话开始时的快照：
+   `git status --short && git log --oneline -5`（非 Git：记录 VCS 状态）。续做不做 intake、不做基线 fetch，也不做签出、切换或 stash。
 2. 读其 `journal.md` 的 `## Status` 与 `## handoff notes`。`## Status` 始终是权威。
 3. 任务目录里已有的遗留 `handoff.md` 才读。它是上下文，不是标准产物：绝不创建，也不与 journal 并行维护。其中过期或冲突的内容对照实时基线与 journal 校正 - 它绝不悄悄覆盖 `## Status`。
 4. 从 `## Status` 指明的阶段重新进入状态机。
@@ -58,6 +54,7 @@ description: 端到端编排一个受跟踪的编码任务 - 计划、执行、�
 
 澄清只有一套策略，无论发生在何处：首次**澄清**、引入新歧义的反馈轮，以及 Execute 或 Verify 之后回到 Plan，都遵循 `references/plan-phase.md`。只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接回到 Execute。
 
+- **Prepare** - 新任务的入口契约：只读的 intake 与核验过的基线，其后才是看板与记录的写入。不是持久化的阶段。细节：`references/prepare-phase.md`。
 - **Plan** - 与人类澄清、决定是否 explore、按需 explore、起草计划、与人类迭代、定稿。不碰任何项目代码。细节：`references/plan-phase.md`。
 - **Preflight** - 进入 Execute 的闸（见下）。
 - **Execute** - 实现定稿的计划。细节：`references/execute-phase.md`。
@@ -125,6 +122,7 @@ coordinator 是主 agent，没有 brief。要担任某角色，把其 brief 连�
 
 | 读这个 | 何时 |
 |---|---|
+| `references/prepare-phase.md` | 准备新任务：intake 与基线 |
 | `references/plan-phase.md` | 进入 Plan |
 | `references/execute-phase.md` | 进入 Execute |
 | `references/verify-phase.md` | 进入 Verify |

@@ -43,29 +43,25 @@ which `caveman` otherwise leaves in normal prose.
 
 ## Entry
 
-Read the project's `.agent/AGENTS.md` first: it declares the user-profile location
-and default-policy deviations (see Project overrides). Relative paths resolve from
-the repository root; `~` follows the host's home-directory convention.
+Read the project's `.agent/AGENTS.md` first: it declares the user-profile location,
+default-policy deviations (see Project overrides), and optionally the project's task
+source and default baseline. Relative paths resolve from the repository root; `~`
+follows the host's home-directory convention.
+
+**Prepare** is the entry contract for a new task, and `references/prepare-phase.md`
+owns its order: read-only intake and a verified baseline first, then the board and
+record writes. Read it before starting a new task.
 
 Tasks are created by the human by default. The coordinator adds a board entry only on
 explicit human authorization, and records that authorization in the journal's
 `## Decisions` once the task records exist. Without that authorization, ask the human
 first.
 
-1. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
-   If it is not on the board and the human has not authorized the coordinator to add
-   it, ask the human.
-2. Read the user profile at the path `.agent/AGENTS.md` declares, and
-   `.agent/memory/MEMORY.md`. No declaration or an unfilled placeholder: skip the
-   profile, note the skip in the journal once the task records exist, and never create
-   a profile or guess a filesystem location.
-3. Create `.agent/tasks/{task}/`; copy `assets/plan.md` and `assets/journal.md` in.
-4. Enter the state machine at **Plan**.
-
 To resume a task that already has a directory:
 
-1. Establish a fresh baseline first, not the snapshot from session start:
-   `git status --short && git log --oneline -5` (non-Git: note the VCS state).
+1. Take a fresh local snapshot - not the snapshot from session start:
+   `git status --short && git log --oneline -5` (non-Git: note the VCS state). Resume
+   runs no intake and no baseline fetch, and performs no checkout, switch, or stash.
 2. Read `## Status` and `## handoff notes` in its `journal.md`. `## Status` stays
    authoritative.
 3. A legacy `handoff.md` in the task directory is read only if it is already there.
@@ -88,6 +84,9 @@ round that raises new ambiguity, and a return to Plan after Execute or Verify al
 follow `references/plan-phase.md`. Reopen only the affected branches, keep settled
 answers that still hold, and take a clear code-only fix straight to Execute.
 
+- **Prepare** - entry contract for a new task: read-only intake and a verified
+  baseline, then the board and record writes. Not a persisted phase.
+  Details: `references/prepare-phase.md`.
 - **Plan** - clarify with the human, decide whether to explore, explore if needed,
   draft the plan, iterate with the human, finalize. No project code is touched.
   Details: `references/plan-phase.md`.
@@ -175,6 +174,7 @@ References live in `references/` and are read only when the situation calls for 
 
 | Read this | When |
 |---|---|
+| `references/prepare-phase.md` | preparing a new task: intake and baseline |
 | `references/plan-phase.md` | entering Plan |
 | `references/execute-phase.md` | entering Execute |
 | `references/verify-phase.md` | entering Verify |
