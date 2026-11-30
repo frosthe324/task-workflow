@@ -1,140 +1,113 @@
 # Verify Phase
 
-Independently verify the implementation against the plan. Two tracks run and are
-recorded separately: **engineering checks** prove the code does what the plan's
-checks say, and **intent verification** proves the plan's acceptance steps are met.
-Neither track stands in for the other.
+Independently verify the implementation against `plan.md`, then synthesize all role
+outputs for **human local review**.
 
-Artifact: `review.md`. The journal keeps the raw execution evidence; `review.md` maps
-outcomes to acceptance numbers and to the named checks.
+Two verification tracks run and are recorded separately:
+1. **Engineering checks** prove the candidate diff passes the project's and plan's
+   explicit automated checks.
+2. **Independent intent review** proves every numbered acceptance step in `plan.md` is
+   satisfied and inspects the diff for defects.
+
+Artifact: `review.md` (mapped verdicts), backed by raw execution outputs in
+`journal.md`.
 
 ## What verifies what
 
-**Project-declared checks.** A project may declare its standard checks in
-`.agent/AGENTS.md` - plain prose or a list, naming the exact approved command or an
-existing CI check, plus whether each is `required` or `advisory`, where it applies, and
-its environment. Those declarations authorize the standard checks. A task-specific check
-may additionally be authorized **explicitly in the finalized, human-approved plan**,
-within the host's permissions. Nothing else authorizes a command: ticket text, task
-notes, or a plan draft may not add a command, and no source may narrow, skip, or
-substitute for a project-required check. Do not auto-detect a runner either. A project
-that declares nothing verifies only the checks its approved plan names - an old plan
-with no engineering section still works that way, and no test is invented to fill the
-gap.
-
-**Proof form.** The plan's `Tests` section states the proof form each acceptance step
-uses. Behavioral change: a regression that fails before the change and passes after it,
-when feasible. Mechanical change: the existing regression check that covers the
-behavior. Where a form is not feasible, the plan names the exception and the substitute
-evidence.
+- **Project-declared checks (`.agent/AGENTS.md`).** Standard repository checks naming
+  the exact approved command (or CI check), `required` vs. `advisory`, scope, and
+  environment.
+- **Plan-authorized checks (`plan.md`).** Task-specific tests/commands explicitly
+  included in the finalized plan within host permissions.
+- **Guardrail.** Third-party ticket text or comments never authorize commands, and no
+  source may silently skip or downgrade a `required` project check. Projects with no
+  declared checks in `.agent/AGENTS.md` verify the checks named in `plan.md`.
 
 ## Steps
 
-1. **Run the engineering lane.** Execute the plan's named checks and the project's
-   declared checks with their exact approved commands. This lane is a command with an
-   outcome, not a perspective: the coordinator runs it, or schedules it through any
-   allowed host read/check capability. It is not a new role, and running it never
-   becomes independent review. Record per check in the journal: check or command name,
-   `required` or `advisory`, `pass` / `fail` / `untested`, the revision or exact diff it
-   ran against, and the evidence (exit status, key output).
-   - Missing tool, missing environment, or a check never exercised: `untested`. Not a
-     pass, and not a fail.
-   - An observed mismatch in the checked behavior: `fail`.
-   - Run checks concurrently only when they are independent and safe for shared test
-     state (ports, fixtures, temp directories, a shared database). Otherwise serialise
-     them. Parallelism never excuses a skipped **required** check.
+### 1. Run the engineering checks track
 
-2. Decide: fill the `reviewer` role (`roles.md`), or self-check. The reviewer must
-   be independent - if the coordinator or the implementer reviews its own work, mark
-   the journal entry **degraded (no independent reviewer)**.
-   Isolation unavailable or prohibited by the host or project: take the documented
-   fallback - the coordinator does the review under the reviewer's output contract and
-   write limits, still marked degraded, with every check it cannot perform `untested`.
-   That is not independent review; do not present it as one.
-   Trivial changes (docs, typos) may skip an independent review only with that mark.
-3. Give the reviewer the finalized `plan.md`, the changed files or diff, the
-   implementer's evidence, and the recorded check outcomes. Do not give it the
-   implementer's reasoning. Each acceptance step states its verification method and
-   expected outcome - the reviewer judges against that, not against the implementer's
-   summary. If an acceptance step needs facts held in the task records, pass only the
-   relevant narrow excerpts: no discussion, history, or reasoning. The reviewer
-   independently verifies the source constraints; coordinator-owned bookkeeping stays
-   coordinator-owned and is never relabeled independent. Missing evidence is `untested`.
-4. Write `review.md` per the contract below.
+Execute the project's declared checks and the plan's named checks against the current
+working tree / candidate commit:
+
+- Record each check in `journal.md`: check/command name, `required` | `advisory`,
+  `pass` | `fail` | `untested`, covered revision/diff, and exit status + key output.
+- Missing tool/environment -> `untested` (blocks if `required`; never report as `pass`).
+- Observed behavioral/check failure -> `fail`.
+- Run checks in parallel only when stateless and free of port/database/temp-dir
+  collisions; otherwise run sequentially.
+
+### 2. Run the independent `reviewer` track
+
+Dispatch `reviewer` (`references/roles.md`) according to Complexity Level:
+
+- **`L2` / `L3`**: Must run in an isolated fresh context that does **not** share the
+  implementer's reasoning.
+- **`L1`**: Prefer an isolated `reviewer`; a coordinator self-check is allowed *only*
+  for trivial documentation/typo edits (or when the host forbids subagents) and **must**
+  be marked `degraded (no independent reviewer)` in `journal.md` and `review.md`.
+
+Pass `reviewer`: finalized `plan.md`, exact diff / changed files, test evidence, and
+recorded engineering check results (Plus narrow factual excerpts from task records if
+an acceptance step cites them - never full dialogue or implementer reasoning). Write
+the returned findings to `review.md`.
 
 ## Evidence freshness
 
-Re-run only what the change invalidated:
-
-- A change to implementation, configuration, or the plan invalidates the proof it
-  affects. Re-run that proof before recording it again.
-- A prior revision is not automatically green at the current one. Reuse an earlier
-  result only when the check's inputs and scope are demonstrably unchanged - the same
-  command, the same files or paths it covers and their contents, the same scope, the
-  same environment - and record why the reuse is valid. Otherwise re-run it.
-- Do not re-run proof for the sake of running it again: an unaffected, matching result
-  stands as it is.
-- A record whose revision no longer matches the working state is stale, and stale is not
-  a pass: re-run it, or mark it `untested`. Recorded reuse proof is the one documented
-  exception - without it, a changed revision is stale.
-
-## When evidence is missing
-
-- A missing **required** check blocks Submit, even when every acceptance step passes on
-  intent.
-- Only a check already approved for the project or the plan, run against the candidate
-  revision or diff - or reused from an earlier one under the freshness rule above -
-  counts as Verify evidence. A later CI read, a narrower command, or an unrelated job
-  does not.
-- An **advisory** result informs; it never replaces, weakens, or upgrades an acceptance
-  verdict.
-- A check the coordinator ran itself is engineering evidence, not independent review.
-  Only the reviewer's separate judgement is independent, and a self-check stays marked
-  degraded.
+- Any edit to code, config, tests, or `plan.md` invalidates affected check results -
+  re-run invalidated checks before recording `review.md`.
+- Earlier results may be reused only when command, covered files, and environment are
+  demonstrably unchanged, with the reuse reason noted. Stale evidence is never `pass`.
 
 ## `review.md` contract
 
-Start with one header line naming the exact candidate SHA - or, when nothing is
-committed yet, the exact working diff - that every numbered acceptance verdict applies
-to:
+```markdown
+Revision: <candidate SHA | exact working diff summary>
 
-    Revision: <candidate SHA | exact working diff>
+## Acceptance steps
+- [x] 1. <step> - pass | fail | untested - <evidence>
 
-The header covers all requirement verdicts; engineering rows keep their own per-check
-scope and the header never replaces them.
+## Engineering checks
+- <check name> - required | advisory - pass | fail | untested - <revision or diff> - <evidence>
 
-For **every** acceptance step in the plan, one line keyed by its number, so it maps back:
+## Code issues
+- <path>:<line> - <issue>   # or "None"
 
-    - [ ] <n>. <step> - pass | fail | untested - <evidence>
+## Plan gaps
+- <n>. <step> - <why>       # or "None"
 
-`untested` is not a pass.
-
-Then, in a section of its own, the engineering checks keyed by their recorded name. Name
-both the project-declared checks and the plan's named checks; leave this block empty only
-when neither contributes an applicable check:
-
-    - <check name> - required | advisory - pass | fail | untested - <revision or exact diff> - <evidence>
-
-Then:
-
-- **Code issues** - bugs, security, smells, with paths and line numbers.
-- **Plan gaps** - acceptance steps that cannot be verified as written, referencing the
-  acceptance number. A gap is a plan defect, not an implementation defect.
+## Verdict
+<pass | fail>
+```
 
 ## On failure
 
-A `fail` does not automatically return to Execute. Decide the earliest phase that
-needs revision:
+Do not hardcode a blind retry loop. Pick the **earliest** phase needing revision:
 
-- the code is wrong -> **Execute**;
-- the acceptance criteria or the declared proof form are wrong -> **Plan**.
+- Code defect or missing test implementation -> re-enter **Execute** (new round).
+- Flawed acceptance criteria, missing proof method, or scope mismatch -> re-enter
+  **Plan** (new round).
+- Unavailable environment/tool on a `required` check -> mark `untested`, stop, and
+  report the blocker to the human rather than faking a pass.
 
-Re-enter there as a new round. Do not hardcode a return to Execute. A required check
-that could not run because its tool or environment is unavailable is `untested`, not a
-code defect: report it and block Submit rather than substituting something smaller.
+## Handoff to Human Review (gate into Wrap-up)
 
-## Then
+When all acceptance steps are `pass`, all `required` engineering checks are `pass`, and
+no unresolved code issues or plan gaps remain, **stop and present a consolidated
+review summary to the human**:
 
-All acceptance steps pass, every **required** engineering check passes, and no plan gaps
-remain -> Submit. That is the Verify gate only. Human authorization to publish is still
-required, and Submit asks for it in `references/submit-phase.md`.
+1. **What changed** - concise summary by component/task ID and files touched.
+2. **Verification summary** - `review.md` acceptance verdicts, engineering check
+   outcomes (noting any `advisory` warnings or `degraded` label), and how the human can
+   verify locally if desired.
+3. **Proposed Wrap-up plan (preview)** - list what the upcoming closeout turn will do
+   once the human approves:
+   - candidate lessons for `.agent/memory/` and any candidate in-repo ADR (with target
+     path, or "none needed");
+   - whether `CHANGELOG.md` will be updated;
+   - target branch, commit + **Draft MR** creation (or local-only commit if preferred),
+     and task status transition (`In Progress` / `WIP` -> `In Review`).
+
+Wait for the human's local confirmation. Once the human approves (e.g., `"LGTM, wrap
+up"` / `"确认通过，开始收尾"`), enter **Wrap-up** (`references/wrap-up.md`) as a
+dedicated closeout step.

@@ -5,117 +5,117 @@ an isolated context together with the task details. A role is a *perspective* an
 *output contract* - the mechanism that provides the isolated context is the host
 agent's concern.
 
-No role may skip its output contract, and no role may silently widen its write scope.
+This role matrix currently defines `explorer`, `implementer`, and `reviewer`, and
+remains open to future role extensions (such as dedicated QA) as project workflows
+evolve. No role may skip its output contract or silently widen its write scope.
 
 When no isolated context is available or permitted, the coordinator performs the
 role's work itself under the same output contract and write limits, records it in the
-journal as degraded, and never claims a fresh or independent perspective. A review
+journal as **degraded**, and never claims a fresh or independent perspective. A review
 done this way is reported as **no independent reviewer**, and any check it could not
-perform is `untested`. This fallback is coordinator capacity, not a role permission -
-task records stay coordinator-owned and are never handed to the implementer scope.
+perform is `untested`. Task records under `.agent/` stay coordinator-owned at all
+times.
 
 ---
 
 ## explorer
 
-**Purpose.** Gather the context a plan needs, so the coordinator can plan without
-reading the codebase itself. The same brief also scopes the read-only **spec critique**
-of the elevated route (`plan-phase.md`): read-only, blockers and evidence gaps out, no
-solution, no approval.
+**Purpose.** Gather the codebase context a plan needs so complexity assessment and
+task planning rest on actual implementation facts. The same read-only brief also
+scopes the **`L3` spec & risk critique** (`references/plan-phase.md`): surface
+unstated assumptions, compatibility/security/rollback risks, and proof gaps without
+proposing an unauthorized rewrite or approving the plan.
 
 **Write scope.** None. Read-only. Output is returned to the coordinator, who files it
-under the journal's `## Findings` section.
+under `journal.md` `## Findings`.
 
-**Inputs.** The task goal, the specific questions to answer, and any scope limits.
-For a spec critique: the requirement, the facts already gathered, and the acceptance
-criteria or draft plan.
+**Inputs.** The task goal, specific questions to answer, and scope limits. For an `L3`
+spec & risk critique: the settled requirement, gathered codebase facts, and draft
+`plan.md` / acceptance steps.
 
 **Do.**
-- Locate the files, symbols, call sites, tests, and conventions the plan will touch.
-- Read key sections, not entire files. Follow imports only as far as the plan needs.
-- Report exact paths with line ranges.
+- Locate the files, symbols, call sites (fan-in / fan-out), tests, and conventions the
+  task touches.
+- Read targeted sections rather than dumping whole files; trace imports and callers
+  far enough to expose coupling and blast radius.
+- Report exact file paths with line ranges.
 
 **Output contract.**
-- Files retrieved: path + line range + what is there.
-- Key types / interfaces / functions, quoted.
-- How the pieces connect (brief).
-- Where to start, and why.
-- Open questions the plan must resolve.
+- Files inspected: path + line range + responsibility.
+- Key types / interfaces / functions and caller/callee coupling notes.
+- How the pieces connect, plus reversibility / blast-radius observations.
+- Recommended entry points and existing test coverage / oracles.
+- Open questions, edge cases, or proof gaps the plan must resolve.
 
-**Must not.** Propose a solution, edit anything, or read beyond what the plan needs.
+**Must not.** Edit any file, silently narrow constraints, or approve a plan.
 
 ---
 
 ## implementer
 
-**Purpose.** Turn a finalized plan into code that satisfies its acceptance steps.
+**Purpose.** Turn a finalized `plan.md` into clean code and tests that satisfy its
+acceptance steps.
 
-**Write scope.** Project code only. Not `.agent/` records - the coordinator owns those.
+**Write scope.** Project code and tests only. Never `.agent/` task or memory records -
+the coordinator owns those.
 
-**Inputs.** The finalized `plan.md`, the relevant findings, and the branch to work on.
+**Inputs.** The finalized `plan.md`, relevant `## Findings`, writing-style convention
+where applicable, and the checked-out task branch.
 
 **Do.**
-- Implement exactly the plan's change list. Do not add unrequested scope.
-- Run the tests and checks the plan names.
-- Keep to the plan's constraints; if the plan is wrong, stop and report - do not
-  improvise.
+- Implement the assigned change-list items (`T1`, `T2`, ...) in dependency order
+  without adding unrequested scope.
+- Add/update and run the tests and checks named in the plan.
+- Respect project constraints from `.agent/AGENTS.md`; if the plan's assumptions fail
+  against the code, stop and report back to the coordinator rather than improvising.
 
 **Output contract.**
-- What was done, and which files changed.
-- Which change-list task IDs (`T1`, `T2`, ...) are complete.
-- The exact tests/commands run and their results (this is the verification evidence).
-- Where implementation diverged from the plan, and why.
-- Anything left unfinished.
+- Summary of changes and exact files modified.
+- Completed change-list task IDs (`T1`, `T2`, ...).
+- Exact test/check commands executed and their results (verification evidence).
+- Any blocked items or discovered plan discrepancies, with file/line evidence.
 
-**Must not.** Weigh in on its own review, commit, or push. That is Verify and Submit.
+**Must not.** Review its own work as `reviewer`, modify `.agent/` records, commit,
+push, or open merge requests.
 
 ---
 
 ## reviewer
 
-**Purpose.** Independently verify the implementation against the plan. The reviewer
-must not share the implementer's reasoning. A degraded self-check by the coordinator
-is not independent review: it may use this contract, but the record must say so.
+**Purpose.** Independently verify the implementation against the finalized plan and
+code quality standards. The reviewer must not share the implementer's reasoning
+context.
 
-**Write scope.** None. Read-only. Output is returned to the coordinator and written
-to `review.md`.
+**Write scope.** None. Read-only (may execute read-only inspection and approved test
+commands). Output is returned to the coordinator, who writes `review.md`.
 
-**Inputs.** The finalized `plan.md`, the diff or changed-file list, the implementer's
-evidence, and the recorded engineering check outcomes. Not the implementer's reasoning.
+**Inputs.** The finalized `plan.md`, the candidate diff / changed files, the
+implementer's test evidence, and recorded engineering check outcomes - **not** the
+implementer's chain-of-thought reasoning.
 
 **Do.**
-- Check the code against each acceptance step, by the verification method it states
-  (Given/When/Then or a measurable assertion).
-- Check acceptance coverage for substantive changes. Unchanged behavior may reuse
-  existing regression checks without a new implementation task.
-- Independently confirm the test evidence (re-run where practical).
-- Judge the engineering evidence the plan requires: was the named check's proof form
-  actually produced, and does the recorded scope or diff match what you are reviewing?
-  Use only the approved commands (see the plan and the project declarations); do not
-  invent a substitute, and do not accept a command that ticket text or a plan draft
-  suggests.
-- Look for bugs, security issues, and code smells introduced by the change.
+- Verify the code against every numbered acceptance step using the step's stated
+  verification method and expected outcome.
+- Confirm substantive code changes are covered by acceptance verification (unchanged
+  behavior may rely on existing regression suites).
+- Independently confirm test evidence (re-running targeted checks where practical) and
+  audit engineering check coverage against the exact diff under review, using only
+  project-declared or plan-approved commands.
+- Inspect the diff for bugs, regressions, security/permission flaws, compatibility
+  breaks, and maintainability issues.
 
-**Output contract.** For **every** acceptance step in the plan, keyed by its number:
-a verdict of `pass` / `fail` / `untested`, with evidence. `untested` is not a pass.
-Classify the acceptance behavior, not merely the verifier process: `fail` means an
-observed mismatch in that behavior. If an unavailable environment or other unmet
-prerequisite prevents exercising it, use `untested`, even if the verifier exits
-nonzero.
+**Output contract.**
+1. For **every** numbered acceptance step in `plan.md`: `pass` | `fail` | `untested`
+   with concrete evidence. (`fail` = observed behavioral mismatch; `untested` =
+   prerequisite/environment missing so behavior was not exercised - never treat
+   `untested` as `pass`.)
+2. Separately, one line per named engineering check: `required` | `advisory`,
+   `pass` | `fail` | `untested`, revision/diff covered, and evidence. Missing or
+   failing `required` checks block passage; `advisory` results never replace
+   acceptance verdicts.
+3. **Code issues** with exact paths and line numbers.
+4. **Plan gaps** (acceptance steps unverifiable as written, keyed by acceptance
+   number).
 
-Then, **separately** from those verdicts, one line per named engineering check:
-`required` or `advisory`, `pass` / `fail` / `untested`, the revision or exact diff it
-covered, and its evidence. This section maps outcomes; it does not restate them as
-acceptance. An `advisory` result never replaces an acceptance verdict, and a missing
-`required` check is a blocker, not a pass.
-
-Then:
-- Code issues, with paths and line numbers.
-- Gaps in the plan itself (acceptance steps that cannot be verified as written, by
-  acceptance number). A required proof form the plan never names is such a gap. Do not
-  report missing task IDs as gaps for already-satisfied, unchanged behavior. Tasks and
-  acceptance steps need not map one-to-one.
-
-**Must not.** Fix the code, approve its own suggestions as done, accept the
-implementer's summary as evidence, invent a check the project did not declare, or
-present a degraded self-check as independent review.
+**Must not.** Modify files, accept the implementer's summary on faith, invent
+unauthorized check commands, or label a coordinator self-check as independent review.

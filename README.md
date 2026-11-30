@@ -1,22 +1,24 @@
 # Task-Based Agent Coding Workflow
 
-A reusable, agent-agnostic workflow for AI-assisted coding. It organizes work into
-tracked tasks, moves each through a fixed set of phases, distills experience into
-project memory, and archives finished work - all delivered as a single portable skill.
+A reusable, agent-agnostic workflow for AI-assisted coding. Starting from a single
+prompt (`"start task <id>"` / `"开始做 XXX 任务"`), it extracts task context, aligns the
+local Git baseline, evaluates engineering complexity (`L1`–`L4`), dispatches isolated
+roles, verifies outcomes across two tracks, and runs a post-confirmation Wrap-up &
+Submit closeout - all delivered as a single portable skill.
 
 ## What's inside
 
 ```
 skills/task-workflow/
-├── SKILL.md          # entry point: the phase state machine and the preflight gate
+├── SKILL.md          # entry point: phase state machine, complexity governance, preflight
 ├── references/       # phase and role detail, loaded on demand
 │   ├── roles.md               # explorer / implementer / reviewer briefs
 │   ├── prepare-phase.md
 │   ├── plan-phase.md
 │   ├── execute-phase.md
 │   ├── verify-phase.md
-│   ├── submit-phase.md
 │   ├── wrap-up.md
+│   ├── submit-phase.md
 │   ├── handoff-notes.md
 │   ├── knowledge.md           # project memory store maintenance
 │   └── user-profile.md        # user profile maintenance
@@ -32,74 +34,65 @@ skills/task-workflow/
 locales/zh/           # Chinese variant, mirroring skills/task-workflow/
 ```
 
-## The phases
+## The lifecycle
 
-The task has six user-facing stages. Prepare establishes the task context and
-baseline before board or task-record writes. Existing tasks follow the separate
-[resume path](skills/task-workflow/SKILL.md#entry) without repeating Prepare.
-Clarify is the first step of Plan. Wrap-up groups the internal Submit phase, the
-asynchronous In Review state, and final Wrap-up. The phase names recorded in
-`journal.md` and the Preflight gate are unchanged; Verify now also gates on the required
-engineering evidence, not on the acceptance review alone.
+Human intervention is minimized to high-value decision points: requirement ambiguity,
+`L2`/`L3` plan refinement, `L4` architectural escalation, and local confirmation before
+Wrap-up & Submit.
 
 ```mermaid
 flowchart TD
     START{"New or resumed task?"}
-    START -->|New| PREPARE["Prepare: read the task source, verify the baseline, take the board task"]
-    START -->|Resume| RESUME["Take a local snapshot; re-enter the phase in journal.md"]
-    PREPARE --> CLARIFY["Clarify: check facts and identify open decisions"]
-    CLARIFY -->|Open decisions| ASK["Ask the human with a recommendation"]
+    START -->|New| PREPARE["Prepare: intake (external tracker -> kanban.md), align local base branch (git pull --ff-only), set up WIP & task dir"]
+    START -->|Resume| RESUME["Take fresh local snapshot; re-enter phase in journal.md"]
+    PREPARE --> CLARIFY{"Requirements clear?"}
+    CLARIFY -->|Ambiguous| ASK["Clarify: ask human structured questions with recommendations"]
     ASK --> CLARIFY
-    CLARIFY -->|Requirements settled| PLAN["Plan: explore as needed and draft the plan"]
-    PLAN --> AGREED{"Human agrees and plan is final?"}
-    AGREED -->|Revise plan| PLAN
-    AGREED -->|New ambiguity| CLARIFY
-    AGREED -->|Yes| PREFLIGHT["Preflight: check VCS, worktree and task branch"]
-    PREFLIGHT -->|Pass| EXECUTE["Execute the plan and record evidence"]
-    EXECUTE --> VERIFY["Verify: engineering checks + independent acceptance review"]
-    VERIFY -->|Rework needed| REWORK["Re-enter the earliest phase that needs revision"]
-    VERIFY -->|Acceptance steps and required engineering checks pass, no plan gaps| PROCEED{"Human authorizes publication or a local-only commit?"}
-    PROCEED -->|Authorized| SUBMIT
-    subgraph WRAP_UP["Wrap-up"]
-        SUBMIT["Submit: commit the verified diff if not yet committed"]
-        SUBMIT -->|Local-only hold| HOLD["Hold: record SHA and the steps held"]
-        HOLD -->|Later explicit authorization| PUBLISH
-        SUBMIT -->|Publication authorized| PUBLISH["Publish: authorized push and draft MR"]
-        PUBLISH --> REVIEW["In Review: wait for human review"]
-        REVIEW -->|Human reports approval or merge| ARCHIVE["Distill lessons and archive"]
-    end
+    CLARIFY -->|Clear| EXPLORE["Explore codebase & rate Complexity (L1-L4)"]
+    EXPLORE -->|L4 Extreme| ESCALATE["Escalate directly to human (decompose / resolve architecture)"]
+    EXPLORE -->|L1 Low| AUTO_PLAN["Draft plan.md -> consistency check -> auto-finalize"]
+    EXPLORE -->|L2 Medium / L3 High| HUMAN_PLAN["Draft plan.md (+ L3 risk critique) -> iterate with human until final"]
+    AUTO_PLAN --> PREFLIGHT["Preflight: clean tree & cut task branch"]
+    HUMAN_PLAN --> PREFLIGHT
+    PREFLIGHT --> EXECUTE["Execute: implement plan by complexity delegation"]
+    EXECUTE --> VERIFY["Verify: engineering checks + isolated acceptance review"]
+    VERIFY -->|Fail or gap| REWORK["Re-enter earliest phase needing revision (Execute or Plan)"]
+    VERIFY -->|Pass| CONFIRM{"Human confirms locally?"}
+    CONFIRM -->|Needs adjustment| REWORK
+    CONFIRM -->|Approved| WRAPUP["Wrap-up: distill project-local lessons & ADR, update CHANGELOG.md"]
+    WRAPUP --> SUBMIT["Submit: commit, push & Draft MR, sync status WIP -> In Review (or local-only commit)"]
+    SUBMIT --> ARCHIVE["Archive to completed/ once MR merges (or immediately on local closeout)"]
 ```
 
 | Stage | What happens | Artifact |
 |---|---|---|
-| **Prepare** | Read the declared task source and record a verified baseline - read-only, and before any board or record write. Then take or authorize the board task. On resume: take a local snapshot and read the journal phase. | task directory + journal |
-| **Clarify** | Investigate facts first. Ask the human only for unresolved decisions, with a recommendation. Do not guess missing requirements. | decisions in journal |
-| **Plan** | Explore as needed, then draft and finalize the plan with the human. Do not edit project code. | `plan.md` |
-| **Execute** | Pass Preflight, implement the finalized plan, and run its checks. | code + journal |
-| **Verify** | Run the declared engineering checks and have every acceptance step verified independently, as two separate tracks. | `review.md` |
-| **Wrap-up** | With human authorization, publish the work as a draft MR - or hold the commit locally and record the steps held. Only after the human reports MR approval or merge: distill lessons and archive. | MR link + memory + archive |
+| **Prepare** | Read task context (prompt -> external tracker like Jira/Feishu/Linear -> `.agent/kanban.md` fallback), align local mainline via `git pull --ff-only` (warning if dirty/diverged so human and agent read the same code), and create `WIP` board entry + task dir automatically. | `.agent/tasks/{task}/` + `journal.md` |
+| **Plan** | Clarify missing decisions without guessing, explore code automatically, score **Complexity (`L1`–`L4`)** across five SE metrics, auto-finalize `L1`, polish `L2`/`L3` with the human, or escalate `L4`. | `plan.md` |
+| **Execute** | Pass Preflight (checkout dedicated task branch), implement `T1..Tn` in dependency order via complexity-driven delegation, capture test evidence. | code + `journal.md` |
+| **Verify** | Run declared/planned engineering checks and independent `reviewer` acceptance verification as two separate tracks, then hand a consolidated summary + Wrap-up preview to the human. | `review.md` |
+| **Wrap-up** | Dedicated closeout turn right after human local confirmation: distill reusable lessons into `.agent/memory/`, write approved in-repo ADRs (and optional user profile updates), and update `CHANGELOG.md`. | memory case + ADR + `CHANGELOG.md` |
+| **Submit** | Commit verified changes + closeout docs, push and open a **Draft MR** (or hold locally), and transition status `WIP`/`In Progress` -> `In Review` in `kanban.md` and the external tracker. | Draft MR + board/tracker status |
 
-Preflight is a gate into Execute, not a stage. A blocked gate does not advance.
-When work must be redone, the coordinator picks the earliest phase that needs
-revision. If the session ends before the task is done, write handoff notes in
-`journal.md`; do not archive it.
+## Complexity spec & role delegation
 
-A local-only commit is a valid Submit outcome, not a review state: nothing is
-published, the board stays in `WIP`, and Wrap-up waits for the human's report. Resuming
-from the hold publishes without committing again.
+Complexity is converged into a single **`L1`–`L4`** rating after reading the codebase,
+evaluated across five software-engineering dimensions:
+1. **Structural Dispersion** (file/module hops & AST scope)
+2. **Dependency Coupling ($C_a$ / $C_e$)** (fan-in callers affected, shared contracts, external systems)
+3. **Blast Radius & Reversibility** (*Two-Way Door* vs. *One-Way Door*: auth, public contract compatibility, data/schema migrations, hard rollback — any One-Way Door floors at `L3` minimum)
+4. **Cynefin Determinism** (*Clear* vs. *Complicated* vs. *Complex* concurrency/state sync)
+5. **Verification Oracle Readiness** (existing deterministic regression vs. new harness vs. missing oracle)
 
-## The roles
+The coordinator is the main agent and sole human interface, delegating to modular role
+briefs (`explorer`, `implementer`, `reviewer` in `references/roles.md`, extensible for
+future tracks such as QA):
 
-The main agent is the **coordinator** and the only interface to the human. It may
-delegate to three roles, each defined as a brief (not an agent definition):
-
-| Role | Purpose | Write scope |
-|---|---|---|
-| explorer | gather plan-ready context | read-only |
-| implementer | implement the plan | project code |
-| reviewer | independent verification | read-only |
-
-Small tasks may be done entirely by the coordinator; the workflow is scalable.
+| Level | Explore | Plan gate | Execute | Verify |
+|---|---|---|---|---|
+| **`L1` (Low)** | Direct read (`explorer` if wider) | Auto-finalize | Coordinator or `implementer` | Checks + `reviewer` (degraded self-review only for trivial docs/typos) |
+| **`L2` (Medium)** | Isolated `explorer` | Human approval | Isolated `implementer` | Checks + isolated `reviewer` |
+| **`L3` (High)** | Isolated `explorer` + spec/risk critique | Multi-round human approval | Isolated `implementer` (wave-sharded if needed) | Checks + isolated `reviewer` |
+| **`L4` (Extreme)** | Isolated `explorer` | Direct escalation to human | After decomposition / re-rating | Checks + isolated `reviewer` |
 
 ## Quick start
 
@@ -107,7 +100,7 @@ Small tasks may be done entirely by the coordinator; the workflow is scalable.
 
 ```bash
 cp skills/task-workflow/assets/* .agent/
-# Edit .agent/AGENTS.md - fill in the project name, add project-specific conventions
+# Edit .agent/AGENTS.md - fill in project name, task source, baseline branch, checks, and conventions
 ```
 
 ### Install the skill for agent discovery
@@ -119,51 +112,38 @@ node scripts/install.mjs --check     # verify: one copy, no drift
 ```
 
 The single install path is `~/.agents/skills/task-workflow/`. It is the
-vendor-neutral Agent Skills location, so agents other than the one you happen to be
-using discover it too. A skill is a directory containing `SKILL.md` plus bundled
-files; any agent that can read files can use it. Consult your agent's documentation
-for where it discovers skills.
+vendor-neutral Agent Skills location, so agents across tools discover it consistently.
 
-**Install it once, from one path.** The same skill found under two discovery paths is
-a name collision, not redundancy. `--check` fails if a second copy exists.
-
-**There is one skill here, not five.** Memory maintenance, the user profile, handoff
-notes and wrap-up are `references/` inside `task-workflow`; do not install them
-separately. `scripts/install.mjs` retires those older standalone copies into
-`~/.agents/skill-backups/` if it finds them.
+**Install it once, from one path.** `--check` fails if a duplicate copy or broken
+internal reference exists. Memory maintenance, the user profile, handoff notes, and
+wrap-up live under `references/` inside `task-workflow`; do not install them as
+separate skills.
 
 ## Dependencies
 
 | Tool or skill | Used for | When needed |
 |---|---|---|
-| `git` | Inspect status and history, fetch an exact declared remote ref, commit and push. | Git projects only. |
-| `glab` | Open GitLab merge requests. | GitLab publication only; an equivalent client can be used. |
-| `ls`, `grep`, `rg` | Inspect candidate files, search content, and check references. | Shell examples; equivalent host tools can be used. |
-| `basename`, `sed`, `sort` | Normalize paths and deduplicate results in memory-check examples. | Only when running those shell examples. |
-| `cp`, `mv` | Copy scaffolding and move completed task directories. | Shell examples; equivalent file operations can be used. |
-| `node` (Node.js) | Run `scripts/install.mjs`. | Only when using the installer, not when running the skill. |
-| `grill-me`, `grilling` | Guide clarification, in that preference order. | Optional; use built-in clarification rounds if neither is available. |
-| `caveman` | Style internal task and memory records. | Optional; fall back to the project writing style. |
-
-No Jira or Confluence connector is bundled or required by the skill. Prepare can
-use a declared tracker through an existing read tool, the local board, or
-requirements the human supplies.
+| `git` | Check workspace status, align mainline via `git pull --ff-only`, cut task branches, commit, and push. | Git projects only. |
+| `glab` / `gh` / host PR tools | Open Draft merge/pull requests. | Remote MR publication only (Track B). |
+| External tracker MCP / CLI | Read task background and transition `In Progress -> In Review`. | Optional; falls back automatically to `.agent/kanban.md`. |
+| `ls`, `grep`, `rg` | Search code and check archive references. | Shell examples; equivalent host tools work. |
+| `node` (Node.js) | Run `scripts/install.mjs`. | Installer only, not needed at skill runtime. |
+| `grill-me`, `grilling` | Guide interactive clarification, in that preference order. | Optional; falls back to built-in structured clarification rounds. |
+| `caveman` | Concise prose style for internal task and memory records. | Optional; falls back to project writing style. |
 
 ## Agent-agnostic design
 
-- **Portable contracts.** The skill specifies capabilities and outputs. Named
-  tools are examples or optional integrations; the host supplies delegation and
-  isolation.
-- **Roles are briefs, not agent definitions.** No dependency on any vendor's
-  sub-agent format.
-- **Pure Markdown + templates.** Artifacts are plain files; the store is a directory
-  tree.
-- **Portable scripts.** Where the workflow uses shell, it uses cross-platform tools.
-- **VCS-agnostic.** The preflight gate has a documented non-repository path.
+- **Portable contracts.** Capabilities and artifact schemas are specified in plain
+  Markdown; host tools provide subagent isolation and external tracker connectivity.
+- **Roles are briefs, not vendor lock-in.** Role contracts load into any host's
+  subagent mechanism, with explicit `degraded` labeling when isolation is unavailable.
+- **Project-local persistence.** Task artifacts, memory cases, and ADRs live inside the
+  repository under project-declared conventions.
 
 ## Language
 
-English is the default. A Chinese variant mirrors the skill in `locales/zh/`.
+English is the default (`skills/task-workflow/`). A mirrored Chinese variant lives in
+`locales/zh/skills/task-workflow/`.
 
 ## License
 

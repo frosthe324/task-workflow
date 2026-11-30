@@ -1,3 +1,3 @@
 # Completed Tasks
 
-- [x] {jira-id} {title} — {yyyy-MM-dd} — `completed/{jira-id title}/`
+- [x] {task-id} {title} — {yyyy-MM-dd} — `completed/{task-id title}/`

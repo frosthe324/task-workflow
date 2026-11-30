@@ -1,20 +1,21 @@
 # Project Kanban
 
-> Co-maintained by human and AI agent. The human creates tasks by default; an agent
-> adds a backlog entry only with explicit human authorization, recorded in that task's
-> journal `## Decisions`.
-> Agent: Backlog -> WIP at task start, WIP -> In Review at Submit, In Review -> Completed at wrap-up.
-> Completed keeps the last 5; full history in .agent/tasks/completed/index.md
+> Co-maintained by human and AI agent. External trackers (Jira / Feishu / Linear / etc.)
+> take priority when configured; this board is the automatic local fallback and mirror.
+> Agent: starting a task adds/moves it to `WIP` automatically; `WIP -> In Review` at
+> Wrap-up/Submit (with Draft MR URL); `In Review -> Completed` once merged (or directly
+> on local closeout).
+> Completed keeps the last 5; full history in `.agent/tasks/completed/index.md`.
 
 ## Backlog
-- [ ] {jira-id} {title}
+- [ ] {task-id} {title}
 
 ## WIP
-- [ ] {jira-id} {title} — `.agent/tasks/{jira-id title}/`
+- [ ] {task-id} {title} — `.agent/tasks/{task-id title}/`
 
 ## In Review
-- [ ] {jira-id} {title} — MR: {url}
+- [ ] {task-id} {title} — MR: {url}
 
 ## Completed (recent 5)
-- [x] {jira-id} {title} — {yyyy-MM-dd}
+- [x] {task-id} {title} — {yyyy-MM-dd}
 <!-- Full history: .agent/tasks/completed/index.md -->

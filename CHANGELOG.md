@@ -7,50 +7,58 @@ skill; `README.md` describes what it contains and how to install it.
 
 ### Added
 
-- **Prepare**, the entry contract for a new task (`references/prepare-phase.md`):
-  read-only intake and a verified baseline before any board or task-record write.
-- **Risk routing in Plan** (`references/plan-phase.md`): a size-independent route -
-  `direct`, `standard`, or `elevated` - chosen from four recorded inputs (scope and
-  coupling, uncertainty, impact and reversibility, proof readiness). Size stays an effort
-  estimate, and elevated overrides it for authentication or permissions, public contract
-  compatibility, migration or data loss, hard rollback, and coupled cross-system change.
-  The elevated route adds a read-only spec critique scoped from the existing explorer
-  brief, which returns open blockers and evidence gaps and cannot choose the solution,
-  approve the plan, or replace Verify. No fourth role is added.
-- **Declared project checks** in `.agent/AGENTS.md` - exact approved commands or an
-  existing CI check, marked `required` or `advisory`, with applicability and
-  environment. A task-specific check can be authorized explicitly in the finalized
-  plan; ticket text cannot. There is no mandatory gate file, and no command is
-  auto-detected.
+- **Prepare intake & baseline alignment** (`references/prepare-phase.md`):
+  - Multi-tier task intake priority: direct prompt details -> external project/task
+    data sources (Jira, Feishu/Lark, Linear, GitHub/GitLab Issues, etc.) -> automatic
+    fallback to local `.agent/kanban.md`.
+  - Autonomous local board and task-directory initialization when starting a task,
+    without pausing for separate board-entry permission, plus passive archiving of
+    already-merged `In Review` tasks.
+  - Local-and-remote Git baseline synchronization (`git checkout <base> && git pull
+    --ff-only` when clean) so the human and the agent inspect the exact same local code
+    during planning, with an explicit warning when the worktree is dirty, has unpushed
+    commits, or diverges from remote.
+- **Unified scientific Complexity Spec (`L1`–`L4`)** (`references/plan-phase.md`,
+  `SKILL.md`):
+  - Single complexity rating evaluated *after* automatic codebase exploration across
+    five software-engineering indicators: Structural Dispersion, Dependency Coupling
+    ($C_a$/$C_e$), Blast Radius & Reversibility (*Two-Way* vs. *One-Way Door*), Cynefin
+    Determinism (*Clear / Complicated / Complex*), and Verification Oracle Readiness,
+    with a high-risk floor rule (`L3` minimum for any One-Way Door).
+  - Complexity-driven human gates and role delegation: `L1` auto-finalizes `plan.md` to
+    minimize human interruption; `L2`/`L3` iterate `plan.md` with human review (`L3`
+    adding an isolated read-only spec/risk critique); `L4` escalates directly to the
+    human for decomposition or architectural judgment.
+- **Declared project checks** in `.agent/AGENTS.md` - exact approved commands or CI
+  checks marked `required` or `advisory`, paired with explicit task-level checks in
+  `plan.md`.
 
 ### Changed
 
-- `references/knowledge.md`: project memory is now described as **bound to the
-  project** rather than stored in whatever way this skill prescribes. Whether
-  `.agent/memory/` is committed, ignored, or kept elsewhere is that project's
-  decision, and the choice belongs in the project's `.agent/AGENTS.md` so the next
-  agent need not guess. The wording previously required cases to "travel with the
-  repo" and be reviewable, which dictated storage policy to the user. The self-check's
-  baseline note no longer asserts that `memory/` is typically tracked.
-- **Verify is two tracks.** Engineering check outcomes and intent acceptance are
-  recorded separately - in the journal as raw evidence, and in `review.md` under an
-  Engineering checks section of its own. A missing required check blocks Submit even
-  when intent passes, and an advisory result never replaces an acceptance verdict. Proof
-  form comes from the plan - failing-then-passing regression for behavioral work where
-  feasible, existing regression proof for mechanical work.
-- **Evidence reuse is explicit.** A prior revision is not automatically green at the
-  current one; a result is reused only when its inputs and scope are demonstrably
-  unchanged, and the reason is recorded.
-- **Submit handles local-only work.** An authorization may cover a stated batch, and a
-  commit may stop there: no push, merge request, remote CI call, or tracker write, with
-  the board staying in `WIP`. Publication is tied to the verified publish range, so
-  later commits on an advanced branch cannot ride an old approval. Publication defaults
-  to a draft merge request, and the link is recorded before the board moves to
-  `In Review`.
-- **Wrap-up has one trigger** - the human reports the merge request approved or merged.
-  A local commit, a green CI run, or a session ending is not an archive gate.
-  Project-required changelog entries belong to the plan and Verify, never a post-Verify
-  append.
+- **Post-confirmation Wrap-up & Submit closeout** (`references/verify-phase.md`,
+  `references/wrap-up.md`, `references/submit-phase.md`):
+  - After Verify passes both tracks (engineering checks + independent `reviewer`), the
+    coordinator presents a consolidated review summary and Wrap-up preview for **human
+    local confirmation**.
+  - Once confirmed locally, **Wrap-up** runs immediately as a dedicated closeout step
+    while session context is intact: distilling project-local `.agent/memory/` lessons,
+    writing approved in-repo ADRs, and updating `CHANGELOG.md`, followed directly by
+    **Submit** (committing on the task branch, pushing and opening a **Draft MR** by
+    default or holding locally via Track A, and transitioning task status from
+    `WIP`/`In Progress` to `In Review` in both `kanban.md` and external trackers).
+- **Two-track Verify & evidence freshness** (`references/verify-phase.md`): engineering
+  check outcomes and independent acceptance verdicts are recorded separately in
+  `review.md`; stale evidence is invalidated when inputs change, and missing `required`
+  checks block closeout.
+- **Extensible role matrix** (`SKILL.md`, `references/roles.md`): `explorer`,
+  `implementer`, and `reviewer` delegation scales directly with `L1`–`L4` complexity,
+  removing hardcoded prohibitions against future role extensions (such as dedicated QA).
+- **Project-bound memory & configurable user profile** (`references/knowledge.md`,
+  `references/user-profile.md`, `assets/AGENTS.md`): `.agent/memory/` storage policy
+  and the user-profile path are declared per project in `.agent/AGENTS.md` rather than
+  hardcoding `~/.agents/user-profile.md`.
+- Mirrored all updates across `skills/task-workflow/` and
+  `locales/zh/skills/task-workflow/`.
 
 ## [1.0.0] - 2026-10-28
 

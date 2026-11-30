@@ -1,24 +1,20 @@
 # {Task title} Review
 
-> Produced by the verify phase. Artifact: `review.md`.
+> Produced by the verify phase (`references/verify-phase.md`). Artifact: `review.md`.
 
-<!-- One header line: the exact candidate SHA, or the exact working diff when nothing is
-     committed yet. It applies to every acceptance verdict; engineering rows keep their
-     own per-check scope. -->
+<!-- Exact candidate SHA, or exact working diff summary when uncommitted. -->
 Revision: {candidate SHA | exact working diff}
 
 ## Acceptance steps
 
 <!-- One line per acceptance step in plan.md, keyed by its number. -->
-- [ ] {n}. {step} - pass | fail | untested - {evidence}
+- [ ] {n}. {step} - pass | fail | untested - <evidence>
 
 ## Engineering checks
 
-<!-- One line per named check - project-declared or plan-named - keyed by its recorded
-     name. Separate from the acceptance verdicts: a required check that is missing or
-     untested blocks; an advisory result never replaces an acceptance verdict. Leave empty
-     only when neither the project nor the plan contributes an applicable check. -->
-- {check name} - required | advisory - pass | fail | untested - {revision or exact diff} - {evidence}
+<!-- One line per named check - project-declared or plan-named. Missing or failing
+     required checks block Wrap-up/Submit; advisory results never replace acceptance verdicts. -->
+- {check name} - required | advisory - pass | fail | untested - {revision or diff} - {evidence}
 
 ## Code issues
 
@@ -26,10 +22,9 @@ Revision: {candidate SHA | exact working diff}
 
 ## Plan gaps
 
-<!-- Acceptance steps that cannot be verified as written. A gap is a plan defect.
-     Reference the acceptance number. -->
+<!-- Acceptance steps that cannot be verified as written. Reference the acceptance number. -->
 - {n}. {step} - {why}
 
 ## Verdict
 
-{pass / fail} - {on failure: return to Plan (acceptance criteria wrong) or Execute (code wrong)}
+{pass / fail} - {on pass: hand review summary + wrap-up preview to human for local confirmation; on fail: return to Plan or Execute}

@@ -1,97 +1,113 @@
 # Wrap-up Phase
 
-Distill what the task produced into long-term homes, then archive it.
+Session closeout executed as a dedicated step **immediately after the human confirms
+the verified implementation locally** - while full task context, debugging detours,
+and architectural trade-offs are still fresh in the session.
 
-Inputs: `plan.md`, `journal.md`, `review.md`. Outputs: memory cases + index updates,
-profile updates when `.agent/AGENTS.md` declares a profile, the task moved to
-`completed/`, and board + completed-index updates.
+Wrap-up distills project-local knowledge (`.agent/memory/`, in-repo ADRs, optional user
+profile), prepares `CHANGELOG.md`, and hands directly into **Submit**
+(`references/submit-phase.md`) to commit, create the Draft MR, and transition task
+status (`WIP` -> `In Review`).
+
+Inputs: `plan.md`, `journal.md`, `review.md`, and the human's confirmation (including
+any adjustments to proposed lessons, ADRs, changelog, or delivery mode).
 
 ## Entry conditions
 
-Wrap-up has exactly one trigger: the human reports the merge request approved or merged.
-None of these is an entry:
+Enter Wrap-up **only** when:
+1. Verify has passed (`review.md` verdict `pass`, all `required` checks `pass`), **and**
+2. The human has reviewed the coordinator's summary / local workspace and confirmed
+   closeout.
 
-- a local-only commit that was never pushed;
-- a green CI run;
-- the session ending while work is open - that is handoff notes
-  (`references/handoff-notes.md`), and the task stays where it is.
+Never run Wrap-up when ending a session mid-task with unfinished work - write
+`## handoff notes` (`references/handoff-notes.md`) instead.
 
-If the human has not reported the review outcome, ask. Do not infer it from a merge
-request state you did not read, and never archive on a guess.
+## Step-by-step closeout
 
-A `CHANGELOG.md` entry the project requires is part of the plan's change list and was
-verified in Verify. Never append one here as an afterthought - a changelog written after
-Verify is unverified content. A missing required entry is a plan gap: re-enter the
-earliest phase that needs revision.
+### 1. Real-time workspace & delta check
 
-## Checklist
+Run a live check (never rely on an earlier snapshot):
 
-### 1. Establish baseline
+```bash
+git status --short && git diff --stat
+```
 
-    git log --oneline -5 && git status --short     # non-git: note the VCS state
+Compare the working tree against the candidate revision verified in `review.md`:
+- **Unchanged source/test files**: proceed directly to Step 2.
+- **Human made local code/test edits during review**: run a quick delta Verify on the
+  modified files and affected `required` checks first (`references/verify-phase.md`),
+  update `review.md` + `journal.md`, and only proceed if checks remain green.
+- **During Wrap-up itself**: do **not** modify production or test code. Wrap-up writes
+  only closeout artifacts (`.agent/memory/`, user profile, approved in-repo ADR,
+  `CHANGELOG.md`, and `.agent/` task/board records).
 
-Not skippable, and not the snapshot from session start - that one is not real-time.
+### 2. Read `journal.md` in full & triage knowledge (project-local)
 
-### 2. Read `journal.md` in full
+Read `journal.md` end to end so concrete versions, symptoms, failed hypotheses, and
+trade-offs are preserved accurately. Triage every candidate item into **project-local**
+homes only (do **not** write to external wikis, Confluence, or external knowledge bases):
 
-Do not summarize from memory. The concrete details (numbers, versions, symptom
-sequences) are what give a judgment its bite, and recall cannot reproduce them.
+| Observation in `journal.md` | Target home | Rule |
+|---|---|---|
+| Reusable cross-task pitfalls, trade-offs, debugging judgments | `.agent/memory/` case + `MEMORY.md` index | Follow `references/knowledge.md` (3-month first-action test, dedup against `MEMORY.md`, single-instance suppression where applicable, bidirectional link self-check) |
+| Durable architectural decision or significant design trade-off | Project-local ADR file (e.g., `docs/adr/` as declared in `.agent/AGENTS.md`, or `.agent/adr/` if tracked locally) | Write only when a genuine architectural decision occurred and the human approved the ADR candidate (in the Verify summary preview or explicitly here) |
+| User-specific, project-agnostic collaboration preferences | User profile at path declared in `.agent/AGENTS.md` | Follow `references/user-profile.md`; skip cleanly if undeclared or placeholder |
+| Task-only temporary context or detours | Keep in `journal.md` | No promotion needed |
+| File lists, routine code structure, git history | Nowhere | The repository already records it |
 
-### 3. Triage item by item
+If `journal.md` is sparse (e.g., a trivial `L1` fix with no non-obvious lessons or
+architectural trade-offs), skip memory/ADR writes cleanly rather than fabricating
+empty truisms. Never backfill fake evidence into `journal.md`.
 
-| What is in the journal | Where it goes |
-|---|---|
-| Reusable cross-task judgments, trade-offs, methods | `.agent/memory/` case -> `references/knowledge.md` |
-| User-related, project-agnostic preferences | the user profile (path declared in `.agent/AGENTS.md`) -> `references/user-profile.md` |
-| A durable decision that belongs in an architecture record | proposed to the human under the project's existing rule and declared home |
-| Temporary conventions, only this task | Leave in the journal |
-| Code structure, changed files, VCS history | Nowhere - the repo remembers itself |
+### 3. Update `CHANGELOG.md` (when applicable)
 
-Ask: three months from now, in a similar situation, will this change the first
-action? If not, don't write it.
+If the project maintains a `CHANGELOG.md` (or `.agent/AGENTS.md` / the human calls for
+changelog maintenance) and this task introduces a notable change not yet recorded in
+`CHANGELOG.md`, add a concise entry under `[Unreleased]` (or the project's established
+heading/format) following the repository's existing changelog style.
 
-For case candidates, dedup against `MEMORY.md` first, and suppress single-instance
-judgments (keep them in the journal) - rules in `references/knowledge.md`.
+### 4. Hand off immediately to Submit (`references/submit-phase.md`)
 
-### 4. Write memory case -> `references/knowledge.md`
+With lessons, ADRs, and `CHANGELOG.md` ready on disk, execute **Submit** in the same
+closeout turn to:
+1. Commit the verified source changes together with `CHANGELOG.md` and versioned in-repo
+   docs/ADRs (and `.agent/memory/` when git-tracked by the project);
+2. Push the task branch and open a **Draft MR** (unless the human requested a
+   local-only commit);
+3. Transition task status from `WIP` / `In Progress` -> **`In Review`** on both
+   `.agent/kanban.md` and the external project/task source (or archive immediately to
+   `Completed` if the human confirmed a local/direct closeout with no MR).
 
-Follow that reference's write format, update `MEMORY.md` in the same batch, and run
-its self-check to confirm both layers are in sync.
+---
 
-### 5. Update the user profile -> `references/user-profile.md`
+## Post-Review Archive (once merged, or on direct closeout)
 
-Only when `.agent/AGENTS.md` declares a profile path. An undeclared or still
-placeholder path: skip this step cleanly and note the skip in the journal - never
-create a profile file, never guess a location, and never block the archive on it.
+While a Draft MR is open in `In Review`, keep `.agent/tasks/{task}/` in place (with
+`journal.md` `## Status` set to `In Review` and recording the MR link) so any follow-up
+review revisions can resume seamlessly without un-archiving.
 
-### 5b. Never write outside the declared homes
+Run this lightweight archive step **immediately** when there is no MR review cycle
+(human requested direct local completion), **when the human reports the MR merged**, or
+**passively during a later task's Prepare** when the task's commit/branch is observed
+merged into mainline:
 
-Memory cases and profile updates go to the paths the project declares, and nowhere
-else: no wiki, documentation site, or tracker page is written automatically. An ADR or
-equivalent durable decision record is **proposed** - the human approves it, its home is
-declared, and only then is it written under the project's existing rules.
+1. Move the task directory into the archive:
 
-### 6. Archive
+   ```bash
+   mv ".agent/tasks/{task}" ".agent/tasks/completed/{task}"
+   ```
 
-    mv ".agent/tasks/{task}" ".agent/tasks/completed/{task}"
+2. Check for dangling references to the old path:
 
-Completion is a directory location, not a status line. After moving, check for
-references to the old path:
+   ```bash
+   rg -n "tasks/{task}" --type md .agent/ | rg -v "tasks/completed/"
+   ```
 
-    rg -n "tasks/{task}" --type md . | rg -v "tasks/completed/"
-
-### 7. Update the board + completed index
-
-1. Remove the task from `In Review` (or `WIP`) in `.agent/kanban.md`.
-2. Add it to the top of the Completed section: `- [x] {jira-id} {title} - {yyyy-MM-dd}`.
-3. Trim Completed to 5 entries; the completed index holds the rest.
-4. Append to `.agent/tasks/completed/index.md`:
-   `- [x] {jira-id} {title} - {yyyy-MM-dd} - `completed/{jira-id title}/``
-
-If the task was never on the board, skip the board update but still update the index.
-
-### When the journal is sparse
-
-Do not backfill. A backfilled journal is a seemingly complete but distorted input;
-distilling from it produces cases with fake evidence. Skip triage and cases, archive
-only, and note that the round left insufficient process records.
+3. Update `.agent/kanban.md` and `.agent/tasks/completed/index.md`:
+   - Remove the task from `In Review` (or `WIP`).
+   - Prepend `- [x] {task-id} {title} — {yyyy-MM-dd}` to `## Completed` and trim that
+     section to the 5 most recent items.
+   - Append `- [x] {task-id} {title} — {yyyy-MM-dd} — \`completed/{task}/\`` to
+     `.agent/tasks/completed/index.md`.
+   - If an external tracker still shows `In Review` and the human authorized closing it
+     upon merge, transition it to the tracker's done/closed state.

@@ -6,18 +6,19 @@
 
 ## Status
 
-- Phase: {Plan | Execute | Verify | Submit | In Review | Wrap-up}
+- Phase: {Plan | Execute | Verify | Wrap-up | Submit | In Review}
 - Round: {N}
+- Complexity: {L1 | L2 | L3 | L4 | pending}
+- MR: {draft MR URL once submitted, or -}
 
 ## Decisions
 
-<!-- Decisions and open trade-offs, chronological. A raw record; do not mirror the plan. -->
+<!-- Complexity assessment rationale, settled clarifications, and architectural trade-offs, chronological. -->
 - {yyyy-MM-dd} {decision} - {reason}
 
 ## Findings
 
-<!-- Exploration output (explorer role), plus the Prepare intake and baseline summary
-     once the records exist. -->
+<!-- Prepare intake + aligned baseline summary, explorer codebase findings, and L3 spec/risk critique notes. -->
 {...}
 
 ## Pending verification / decisions
@@ -29,11 +30,9 @@
 ## Log
 
 <!-- Append-only, one block per round. Prose follows the writing style in SKILL.md.
-     One point per item: the conclusion first, then its reason or evidence. Cite task
-     IDs (T3) and acceptance numbers instead of restating the plan or replaying the
-     dialogue. Keep exact commands, the decisive result details, test evidence or
-     where it lives, and pending items; leave out full tool dumps. No length cap, no
-     side files. -->
+     One point per item: conclusion first, then reason or evidence. Cite task IDs (T1)
+     and acceptance numbers instead of restating the plan or replaying dialogue. Keep
+     exact commands, decisive outputs, test evidence, and pending items; omit full dumps. -->
 ### {yyyy-MM-dd} Round {N}
 
 {what was done this round; tests run and their results; divergence from the plan}

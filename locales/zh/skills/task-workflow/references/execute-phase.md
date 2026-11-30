@@ -1,25 +1,25 @@
 # Execute 阶段
 
-实现定稿的计划。
+在任务分支上按计划的复杂度等级实现已定稿的 `plan.md`。
 
-产物：代码改动，外加 journal 条目。implementer 不写任务记录 - coordinator 写。
+产物：项目代码与测试改动、`journal.md` 中的执行记录与测试证据，以及 `plan.md` 中勾选完成的任务项。`implementer` 角色绝不编辑 `.agent/` 任务记录 - 任务记录始终由 coordinator 维护。
 
 ## 步骤
 
-1. 确认 preflight 闸已通过（见 `SKILL.md`）。未通过则不要开始。
-2. 决定：直接实现，还是担任 `implementer` 角色（`roles.md`）- 见 `SKILL.md` 的委派规则。小任务可由 coordinator 完成。
-3. 按依赖顺序（而非 ID 数值）实现计划的改动清单。implementer 上报每个已完成的任务 ID 与实际检查/结果，但不编辑任务记录；由 coordinator 在 `plan.md` 中勾掉该任务。
-4. 运行计划指定的检查并捕获证据。
-5. 由 coordinator 在 journal 中记录：完成的任务 ID、改了什么、运行的检查及其结果（写入 `## Log`；那份证据是 Verify 要检查的）、以及与计划的任何偏离。
+1. **通过 Preflight 闸门（`SKILL.md`）。** 确认仓库状态正常、工作区无无关脏改动、已从对齐基线切出独立任务分支（如 `feat/{task-id}`），且 `plan.md` 标记为 `Status: final`（`L2`/`L3` 已获人类计划确认）。未通过前绝不改代码。
+2. **按复杂度等级调度实现角色：**
+   - **`L1`（低复杂度）**：可由 coordinator 直接实现，或在需要隔离上下文时委派给 `implementer`（`references/roles.md`）。
+   - **`L2`（中复杂度）**：将 `implementer` brief 连同定稿的 `plan.md`、相关 `## Findings` 及任务分支装载进隔离上下文执行。
+   - **`L3`（高复杂度）**：委派给隔离的 `implementer`。当改动清单存在清晰的独立依赖波次或互不重叠的子模块时，coordinator 可按波次分阶段（或针对无交集文件集并行）调度多个 `implementer`，并在波次间核验集成状态。
+   - *（宿主降级回退）*：若宿主无法或禁止创建隔离上下文，由 coordinator 按 `implementer` 契约执行，并在 `journal.md` 标注 `degraded`。
+3. **按依赖顺序推进。** 严格按 `plan.md` 的 `depends:` 拓扑顺序实现，而非机械按编号顺序。每次 `implementer` 完成后上报已完成任务 ID（`T1`、`T2`…）、修改文件清单与检查命令结果；由 coordinator 在 `plan.md` 中勾选对应任务项。
+4. **运行计划指定的检查。** 执行计划点名的单测/回归检查，捕获确切命令与输出证据。
+5. **写入 `journal.md`。** 向 `## Log` 追加本轮记录：完成的任务 ID、改动文件、运行的检查命令与结果（作为 Verify 的输入证据）及实现备注。
 
-## 若计划被证明有误
+## 若发现计划假设不成立
 
-停下。不要即兴发挥。回到 **Plan** 阶段，修订 `plan.md`，重新定稿，再重入 Execute。默默偏离计划的执行是无法验证的。
-
-## 轮次
-
-每次经过 Execute 都是一轮。向 journal 的 `## Log` 追加新块；不要覆盖先前的轮次。
+立即停下，不要临场自由发挥绕过约束。退回 **Plan** 阶段：修订 `plan.md`，复核复杂度等级（若原 `L1` 任务暴露出跨模块耦合或单向门风险，按实上调为 `L2`/`L3`），按对应等级重新履行人类确认卡点并定稿后，再作为新一轮进入 Execute。
 
 ## 然后
 
-进入 Verify。
+进入 **Verify** 阶段（`references/verify-phase.md`）。

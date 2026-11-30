@@ -1,68 +1,54 @@
 # Submit 阶段
 
-发布已验证的工作，或先将其留在本地，再交给人类评审。
+提交已验证的源码与收尾产物，创建 **Draft Merge Request**（或按要求仅保留本地提交），并将任务状态同步更新为 **`In Review`**。
 
-仅在 Verify 通过**且人类决定继续**后进入。Verify 通过不等于发布授权：授权属于人类，且一次授权可以覆盖一批已言明的动作 - commit、push、draft MR - 而不必逐步批准。
+Submit 作为人类本地确认后 **Wrap-up** 收尾流程（`references/wrap-up.md`）的交付半场紧接运行，由人类的收尾确认一并授权。
 
-## 请求授权之前
+## 提交前核验闸门
 
-只核对真正卡住决定的因素。无关的未决项留在原处：
+在暂存（stage）与提交前逐项确认：
 
-1. 每条既有验收仍然成立 - Verify 之后没有改动。
-2. 无计划缺口，且 `## Pending verification / decisions` 中没有影响 Verify 或本次授权范围的事项。
-3. 每个 **required** 工程检查均已通过；`advisory` 结果只记录，不作替代。
-4. commit 范围里不会夹带无关改动。
+1. **验证依然有效** - 业务源码与测试文件相对 Verify 通过时（或 Wrap-up 第 1 步增量复核后）无未验改动；自 `review.md` 以来仅新增 Wrap-up 收尾文档（`CHANGELOG.md`、获批的项目内 ADR、以及纳入版本跟踪的 `.agent/memory/`）。
+2. **无阻塞缺口** - `review.md` 结论为 `pass`，所有 `required` 工程检查已通过，`## Pending verification / decisions` 中无未决阻塞项。
+3. **分支正确** - 当前位于独立任务分支（除非人类显式要求直接提交主干，否则绝不直接提交到 `master`/`main`）。
+4. **暂存边界干净** - 只暂存本任务应交付的文件：
+   - 已验证的源码与测试改动；
+   - Wrap-up 更新的 `CHANGELOG.md` 与项目内 ADR；
+   - `.agent/` 下的文件严格遵循项目 `.agent/AGENTS.md` 与 `.gitignore` 的跟踪策略（绝不强行 `git add -f` 被忽略的本地过程文件，也绝不顺手把工作区无关未跟踪文件打进 commit）。
 
-既不影响证据、也不影响范围的事项不阻塞这次请求：记下来，继续。请求授权本身也不是需要清掉的缺陷 - 它就是下一步。
+## 在任务分支提交代码
 
-然后说明你要请求的范围：
+若仍有未提交的任务改动，按仓库 commit 规范（如 Conventional Commits）在任务分支生成干净的提交。核验生成的 `HEAD` SHA 及 `git diff <base>..HEAD` 范围完全符合预期，将提交 SHA 与基线 ref 记入 `journal.md`。
 
-- 改动将发布到的 base 或目标分支；
-- 任务分支上已有的 commit；
-- 确切的已验证 diff；
-- 是否包含 push 与 merge request，以及该 merge request 是否为 draft。
+随后按人类确认的交付方式走 **轨道 B（默认：推送 + Draft MR + 状态改 `In Review`）** 或 **轨道 A（仅本地 commit）**。
 
-对尚未 commit 的候选不报任何 SHA - 它还不存在；续做或已 commit 的任务则报已有的 SHA。发布范围就是这个 base 与这个 diff 之间，且属于授权的一部分：超出范围的工作不在覆盖之内。
+---
 
-## 此后，两条轨道都先做：commit 已验证的 diff
+## 轨道 B — 默认交付：推送分支、创建 Draft MR、状态流转为 `In Review`
 
-若已验证的 diff 尚未 commit，现在就在任务分支上 commit - 只提交这份 diff，别的都不要。项目要求的 `CHANGELOG.md` 记录属于这份 diff，且已在 Verify 中验证过；绝不在 Verify 之后追加。
+1. **确认分支提交范围。** 确认当前分支在对齐基线之上仅包含本次获批的任务提交；若混入意外提交，停下与人类确认后再推送。
+2. **推送任务分支**至目标远端（`git push -u <remote> <task-branch>`）。
+3. **创建 Draft Merge Request / Pull Request**（指向基线主干分支，使用宿主 PR/MR 工具、`glab mr create --draft`、`gh pr create --draft` 或等价客户端）：
+   - **默认一律创建为 Draft**（除非人类明确要求直接创建正式 MR）。Agent 绝不自行将 MR 置为 Ready、自批或合并。若宿主/客户端不支持 Draft 模式，创建前先停下询问人类。
+   - **MR 描述正文（Overview）**：包含任务目标、复杂度等级（`L1`–`L4`）、核心改动摘要、验证证据（工程检查 + 验收步骤结论），以及关联任务单号与本次新增的 ADR 路径。
+4. **先写 `journal.md`。** 将 `## Status` 更新为 `Phase: In Review`，写入 Draft MR 链接与已推送 commit SHA（作为后续处理 MR 评论时的续做锚点）。
+5. **同步修改任务状态（`In Progress` / `WIP` -> `In Review`）：**
+   - **本地看板（`.agent/kanban.md`）**：将条目从 `WIP` 移入 `In Review` 并附上 Draft MR 链接（`- [ ] {task-id} {title} — MR: {url}`）。
+   - **外部项目/任务数据源**（Jira、飞书、Linear、GitHub/GitLab Issues 等）：若任务来自外部数据源且宿主工具具备状态流转能力，先查询该单据实际支持的目标状态，将其从进行中状态（如 `In Progress`）流转为评审态（如 `In Review`），绝不盲猜状态名；若当前仅具只读权限或无对应写工具，向人类汇报 Draft MR 链接并提示手动切换单据状态。
 
-然后读取实际产生的 commit，并在 journal 中记录：提交后的 SHA、它所基于的 base、以及仍被搁置的步骤（push、merge request、tracker、CI）。确认发布范围 - base 到该 SHA - 就是 Verify 通过的那份 diff。若不是，停下并回到 Verify。
+---
 
-## 轨道 A - 仅本地搁置（不 push）
+## 轨道 A — 仅本地提交（不 push / 不建 MR）
 
-人类可以只授权本地 commit 并就此停下。这是合法的 Submit 结果，不是失败：
+当人类明确要求仅保留在本地（如"先只本地 commit 不推远端"，或纯本地无远端 MR 流程的仓库）：
 
-- 上面那次 commit 就是终点：不 push、不开 merge request、不调用远端 CI、不写 tracker。看板**不**移到 `In Review`，而是留在 `WIP` 并记下搁置。本地工作绝不呈现为"评审中"。
-- 从搁置继续：取一份新鲜快照，确认权威修订仍是记录下来的已验证 SHA，且不重复 commit。从搁置转为发布需要**新的、显式**授权 - 仅本地的批准不会自动长成发布授权。
-- 与该 SHA 相比发生实质变化的内容，先回到 Verify，并回到最早需要修订的阶段 - 绝不直接发布。
+- 完成上方本地 commit 后即止步：不执行 `git push`、不创建 MR、不修改外部任务系统状态。
+- **本地暂存待发（后续再推）**：在 `.agent/kanban.md` 保持 `WIP`，在 `journal.md` 记录 `(local commit <sha>, push held)`；日后人类要求推送且 `HEAD` 未变时，直接从轨道 B 第 1 步继续，无需重复 commit。
+- **纯本地直接结项（无 MR 流程）**：若人类确认无需 MR 且任务已彻底完成，直接执行 `references/wrap-up.md` 的「评审合入后的目录归档」（移入 `completed/` 并更新看板至 `Completed`）。
 
-## 轨道 B - 已授权发布
+---
 
-内容未变的续做不是新决策：若分支尖端、diff 与记录下来的 SHA 仍一致，且授权已覆盖该范围，就从记录的步骤继续，不必再问。
+## 提交后的可选 CI 观察与评审跟进
 
-1. 确认记录下来的 SHA 仍是分支尖端。若分支已越过授权范围 - 因他处 push 或之后的本地 commit - 这些额外 commit 不在批准之内：停下并询问。绝不用旧批准发布额外的工作；新范围需要自己的授权，若其内容有实质变化，还需要自己的 Verify。
-2. push 分支 - 仅当授权包含 push，且只推授权发布范围内的 commit。
-3. 开 merge request（GitLab 用 `glab` 或等价工具），在宿主或客户端支持时**默认 draft**，并在创建时就带上 Overview：改了什么、为什么、如何验证，以及验收结果。不要用只覆盖 draft 的批准去发布非 draft 的 merge request，也绝不自行置为 ready、批准或合并。若宿主或客户端无法创建 draft，而批准只覆盖 draft，则在开 ready merge request 之前停下并询问人类。
-4. 在移动看板条目**之前**把 merge-request 链接记入 journal - 该链接是随后等待期的续做锚点。然后把看板条目移到 **In Review**。
-
-## CI（存在时）
-
-CI 是可选的、可移植的契约：只读状态，不做集成。读 CI 是对已发布候选的事后观察 - 不是 Submit 前的证据。
-
-- 只读已知的 merge request 与已知的 commit。诚实报告状态：未知就是未知，pending 就是 pending，绝不说"绿"。
-- 只取最小证据 - 失败的 job 与其日志，而不是整条流水线转储。
-- 给等待设时限。结果不来就把状态交给人类，而不是无限等待或猜测。
-- 绿流水线不会追溯性地替代 Verify 从未运行的必需工程检查。只有项目或计划已批准、且针对候选 commit 运行的测试才算 Verify 证据 - 单看 CI 不算。
-- retry、修复或重新 push 需要新的显式人类批准与有限上限 - 例如每次授权跟进最多三轮修复。每轮都重入对应阶段：代码修在 Execute，标准修在 Plan，然后 Verify 与发布重新授权。到达上限就停下并报告 - 不要为绕过它而扩大范围。
-
-## Tracker（存在时）
-
-- 只在 merge request 存在之后提出状态流转，且只从 tracker 实际提供的状态中选择。不要猜状态名。
-- 写 tracker 是外部写：需要点名该写入的显式授权。发布批准不隐含它。
-
-## 然后
-
-- 轨道 B：任务进入 **In Review** - 由人类评审拥有的异步状态。工作流不在其上阻塞。当人类报告 merge request 已批准或已合并时，运行 Wrap-up。
-- 轨道 A：任务留在 `WIP` 并记录搁置的步骤，直到人类授权下一步。搁置既不是评审结果，也不是收尾。
+- **CI 状态观察**：推送后如需查看流水线，针对已知 commit 如实报告状态（`pending` 就是 `pending`，绝不提前宣称全绿），并设定合理等待时限，不无限阻塞会话。
+- **后续响应 MR 评审修改**：续做处于 `In Review` 的任务时，按评审意见选择最早需修订的阶段（改代码进 `Execute`，改验收标准进 `Plan`），走完增量 `Verify` -> 人类本地确认 -> 增量 `Wrap-up`（仅在结论或变更说明受影响时同步更新记忆/ADR/CHANGELOG）-> `Submit` 推送更新原 Draft MR。

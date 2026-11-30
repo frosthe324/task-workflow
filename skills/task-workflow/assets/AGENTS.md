@@ -8,13 +8,13 @@ file declares project-specific structure and conventions.
 
 ```
 .agent/
-├── kanban.md               # the board (Backlog + WIP + In Review + Completed)
-├── tasks/                  # in-progress tasks
-│   ├── {jira-id title}/    # or {yyyy-MM-dd title} when there is no Jira
+├── kanban.md               # local board (Backlog + WIP + In Review + Completed)
+├── tasks/                  # active & in-review tasks
+│   ├── {task-id title}/    # or {yyyy-MM-dd title} when there is no external ID
 │   │   ├── plan.md
 │   │   ├── journal.md
 │   │   └── review.md
-│   └── completed/          # archived tasks
+│   └── completed/          # archived tasks (moved here once merged or locally closed)
 │       └── index.md        # full completed-task history
 └── memory/                 # project memory store
     ├── MEMORY.md           # judgment index (retrieval entry point)
@@ -23,60 +23,63 @@ file declares project-specific structure and conventions.
 
 ## Read before starting
 
-1. This file - project structure, the declared user profile, the optional task source
-   and default baseline, and overrides.
+1. This file - project structure, user-profile path, external task sources, baseline
+   branch, ADR/changelog locations, project checks, and overrides.
 2. The user profile at the path declared here (`<fill in per project>`, relative to
-   the repository root or `~` per the host). No declaration, or the placeholder still
-   unfilled: skip the profile and note the skip in the journal once the task records
-   exist. Never create one and never guess a location.
-3. `.agent/kanban.md` - the board (current work status)
+   the repository root or `~` per the host). No declaration, or placeholder still
+   unfilled: skip the profile and note the skip in `journal.md`. Never create one or
+   guess a location.
+3. `.agent/kanban.md` - the local board (current work status)
 4. `.agent/memory/MEMORY.md` - project judgments
-5. Any declared project checks - the exact commands Verify runs
-   (`references/verify-phase.md`). No declaration: Verify uses only the checks a plan
-   names.
+5. Declared project checks - the exact commands Verify runs
+   (`references/verify-phase.md`). No declaration: Verify runs the checks named in
+   `plan.md`.
 
-<!-- Optional declarations, plain prose - uncomment and fill in if they apply, or
-     delete this block. The skill reads them as project facts, not as a schema and not
-     as an override; leaving them out is valid, and the coordinator then asks the human
-     instead of inferring.
+<!-- Optional project declarations - uncomment and adapt what applies, or remove.
 
-## Task source and baseline
+## Task source, baseline, and knowledge homes
 
-- Task source: the Backlog entries in `.agent/kanban.md`. The coordinator reads this
-  source only and never infers a tracker from a task ID.
-- Default baseline: `origin refs/heads/main`. The coordinator fetches exactly this
-  remote and full ref and records the commit SHA it read.
+- External task sources: {e.g., Jira project PROJ / Feishu task table / Linear team},
+  falling back automatically to `.agent/kanban.md` when not configured or unmatched.
+- Default baseline: `origin/master` (or `origin/main`). Prepare aligns the local
+  checkout via `git pull --ff-only` when clean, and warns the human if the worktree is
+  dirty or diverged so human and agent always read the same local code.
+- Local ADR directory: `docs/adr/` (project-local architectural decision records).
+- Changelog: `CHANGELOG.md` (updated during Wrap-up for notable changes).
+- Memory tracking: `.agent/memory/` is {committed with the repository | gitignored}.
 
 ## Project checks
 
 - `npm test` - required, whole repo, Node 20 locally and in CI.
 - `npm run lint` - required, changed files only, same environment.
-- The CI job `unit` - required, the pipeline of the merge request's commit.
-- A benchmark script - advisory, manual runs only, developer machine.
+- Benchmark script - advisory, manual runs only, developer machine.
 
 -->
 
 ## Task start
 
-Tasks are created by the human by default. The coordinator adds a board entry only on
-explicit human authorization, and records that authorization in the journal's
-`## Decisions` once the task records exist. Without it, ask the human first.
+When the human asks to start a task (e.g., `"start task PROJ-123"` / `"开始做 XXX 任务"`):
 
-1. Run the skill's **Prepare** contract (`references/prepare-phase.md`): read the
-   declared task source and record a verified baseline. Both are read-only, and the
-   facts are reported in chat until the task records exist.
-2. Read `.agent/kanban.md`; take the chosen task and move it Backlog -> WIP.
-   If it is not on the board and the human has not authorized the coordinator to add
-   it, ask the human.
-3. Create `.agent/tasks/{task}/` and copy the `plan.md` and `journal.md` templates
-   from the skill's `assets/`, then file the Prepare summary under `## Findings`.
-4. Enter the `task-workflow` skill at the **Plan** phase.
+1. Run **Prepare** (`references/prepare-phase.md`):
+   - Extract task context from direct prompt details -> external project/task sources ->
+     fallback `.agent/kanban.md`.
+   - Align the local Git baseline (`git checkout <base> && git pull --ff-only` when
+     clean; warn the human if dirty or diverged).
+   - Sweep any already-merged `In Review` tasks to `.agent/tasks/completed/`.
+2. Update `.agent/kanban.md` (`Backlog -> WIP`, or add a new `WIP` entry) and create
+   `.agent/tasks/{task}/` from `assets/plan.md` and `assets/journal.md` automatically
+   without asking for separate board permission.
+3. Enter `task-workflow` at **Plan**: clarify ambiguities -> explore code -> rate
+   **Complexity (`L1`–`L4`)** -> auto-finalize `L1`, iterate `L2`/`L3` plan with the
+   human, or escalate `L4` -> Execute -> Verify -> Human local confirmation ->
+   **Wrap-up & Submit** (lessons/ADR + `CHANGELOG.md` + commit + Draft MR + `In Review`
+   status sync).
 
 ## Skills
 
 | Skill | Role |
 |---|---|
-| `task-workflow` | The whole tracked lifecycle: Plan -> Execute -> Verify -> Submit -> Wrap-up. Memory maintenance, the user profile, and handoff notes are references inside it. |
+| `task-workflow` | End-to-end tracked lifecycle: Prepare -> Plan -> Execute -> Verify -> [Human Confirm] -> Wrap-up -> Submit. Memory curation, user profile, and handoff notes live in its `references/`. |
 
 Load on trigger via the host agent's skill mechanism. Full rules in the skill.
 
@@ -84,16 +87,13 @@ Load on trigger via the host agent's skill mechanism. Full rules in the skill.
 
 ## Overrides of task-workflow
 
-<!-- Deviations from the skill's defaults go under this exact heading; the skill reads
-     them before applying those defaults. The user-profile path above is an ordinary
-     declaration - keep it there, do not repeat it here. Existing project choices,
-     such as memory storage and tracking, remain project-owned. Allowed here: only the
-     project-memory admission thresholds (`references/knowledge.md`, not the
-     user-profile admission rules), delegation preferences (subagents allowed?,
-     changed-file threshold), stricter task-entry defaults. Everything else - explicit
-     human authorization, phases and rounds, preflight, role output and write contracts,
-     degraded/untested labels, host permissions - stays as the skill defines it. An
-     unresolved conflict is a question for the human, not a silent bypass.
+<!-- Supported deviations from the skill's defaults belong under this exact heading.
+     Allowed here: project-memory admission thresholds (`references/knowledge.md`, not
+     user-profile rules), delegation preferences (subagents allowed?, stricter
+     complexity gates such as requiring human plan sign-off on L1), and stricter entry
+     or publication defaults. Protected rules - zero-guessing on ambiguity, L2/L3 plan
+     approval, L4 escalation, preflight, human confirmation before Wrap-up/Submit, role
+     write contracts, honest degraded/untested labels - cannot be silently bypassed.
 
 - memory admission (project memory only): <fill in per project>
 -->
