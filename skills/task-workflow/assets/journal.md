@@ -6,7 +6,7 @@
 
 ## Status
 
-- Phase: {Plan | Execute | Verify | Wrap-up | Submit | In Review}
+- Phase: {Plan | Implement | Verify | Wrap-up | Submit | In Review}
 - Round: {N}
 - Complexity: {L1 | L2 | L3 | L4 | pending}
 - MR: {draft MR URL once submitted, or -}
@@ -18,7 +18,7 @@
 
 ## Findings
 
-<!-- Prepare intake + aligned baseline summary, explorer codebase findings, and L3 spec/risk critique notes. -->
+<!-- Prepare intake + aligned baseline summary, shared coding-standards list (sources + key rules by touched language), explorer codebase findings, and L3 spec/risk critique notes. -->
 {...}
 
 ## Pending verification / decisions

@@ -1,6 +1,6 @@
 ---
 name: task-workflow
-description: 端到端编排一个受跟踪的编码任务 - 准备、计划、执行、验证、收尾与提交 - 按任务复杂度将各阶段委派给隔离上下文。当开始或继续一个位于 `.agent/tasks/` 下的任务、当用户说"开始任务 <id>"、"做 <jira-id>"、"接手 <task>"、"开始做 <task> 任务"，或要求继续或收尾一个受跟踪任务时使用。
+description: 端到端编排一个受跟踪的编码任务 - 准备、计划、实现、验证、收尾与提交 - 按任务复杂度将各阶段委派给隔离上下文。当开始或继续一个位于 `.agent/tasks/` 下的任务、当用户说"开始任务 <id>"、"做 <jira-id>"、"接手 <task>"、"开始做 <task> 任务"，或要求继续或收尾一个受跟踪任务时使用。
 ---
 
 # 任务工作流
@@ -41,35 +41,25 @@ description: 端到端编排一个受跟踪的编码任务 - 准备、计划、�
 
 ## 状态机
 
-    Prepare -> Plan -> [Preflight] -> Execute -> Verify -> [Human Confirm] -> Wrap-up -> Submit -> (In Review)
+    Prepare -> Plan -> Implement -> Verify -> [Human Confirm] -> Wrap-up -> Submit -> (In Review)
 
-各阶段**可重入**；没有硬编码的回边。需要返工时，coordinator 选择**最早**需要修订的阶段 - 代码错则回到 Execute，验收标准错则回到 Plan。每次重入都是新一轮，追加到 journal 的 `## Log`。
+各阶段**可重入**；没有硬编码的回边。需要返工时，coordinator 选择**最早**需要修订的阶段 - 代码错则回到 Implement，验收标准错则回到 Plan。每次重入都是新一轮，追加到 journal 的 `## Log`。
 
-澄清只有一套策略，无论发生在何处（首次**澄清**、计划迭代中引入的新歧义，或 Execute、Verify 之后回到 Plan）：`references/plan-phase.md`。绝不猜测缺失需求；只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接进 Execute。
+澄清只有一套策略，无论发生在何处（首次**澄清**、计划迭代中引入的新歧义，或 Implement、Verify 之后回到 Plan）：`references/plan-phase.md`。绝不猜测缺失需求；只重开受影响的分支，保留仍然成立的已定答案，清晰的纯代码修复直接进 Implement。
 
-- **Prepare** - intake、基线对齐、归档清扫、`WIP` 看板条目与任务目录。
-- **Plan** - 澄清、探索代码与规范、评定 `L1`–`L4`、过计划卡点；产物 `plan.md`。
-- **Preflight** - 进入 Execute 的闸门：干净工作区、任务分支、已定稿计划。
-- **Execute** - 实现计划、跑通快速验证；产物代码 + `journal.md`。
-- **Verify** - 工程检查 + 多视角独立评审 -> `review.md`，交人类本地确认。
+- **Prepare** - intake、基线对齐、归档清扫、记录声明的编码规范索引、`WIP` 看板条目与任务目录。
+- **Plan** - 澄清、探索代码、按涉及语言解析分层编码规范与快速检查、评定 `L1`–`L4`、过计划卡点；产物 `plan.md`。
+- **Implement** - 通过入口闸门（干净工作区、独立任务分支、已定稿计划；非 VCS 先确认）、按共享编码规范实现，并过完成硬门控（`format`/`lint`/`build`/`test`）；产物代码 + `journal.md`。
+- **Verify** - 工程检查 + 多视角独立评审（复用同一份编码规范清单）-> `review.md`，交人类本地确认。
 - **Wrap-up** - 确认后的收尾：经验沉淀、ADR、`CHANGELOG.md`。
 - **Submit** - 提交、推送 **Draft MR**（或仅本地提交），状态 -> `In Review`。
 - **In Review** - 团队评审；MR 合并后归档至 `.agent/tasks/completed/`（后续任务被动检测，或由人类告知）。
-
-### Preflight（进入 Execute 的闸）
-
-以下全部成立前，不要开始实现：
-
-1. **存在 VCS** - 工作目录是仓库吗？不是则跳过 2-3，并在继续前与人类确认。
-2. **工作区干净** - 没有无关的未提交改动（`.agent/` 下的未跟踪任务文件在被 gitignore 时可忽略；若被跟踪，则保持提交范围收敛）。绝不在脏的项目文件上强行切分支。
-3. **任务分支就位** - 从已对齐的基线提交创建或签出独立任务分支（如 `feat/{task-id}`）。除非人类显式要求，绝不把任务代码提交到 `master`/`main`。
-4. **计划已定稿** - `plan.md` 已填写 `Complexity` 等级且标记为 `Status: final`（无歧义 `L1` 自动定稿；`L2`/`L3`/`L4` 须经人类认可）。
 
 ## 复杂度驱动的委派
 
 Plan 基于五项工程指标收敛出单一**复杂度等级（`L1`–`L4`）** - 变更离散度、耦合度 $C_a$/$C_e$、爆炸半径与可逆性、Cynefin 因果确定性、验证预言机完备度（完整量表见 `references/plan-phase.md`）：
 
-| 复杂度 | Explore（探索） | Plan 卡点 | Execute（实现） | Verify（检查 + `reviewer`） |
+| 复杂度 | Explore（探索） | Plan 卡点 | Implement（实现） | Verify（检查 + `reviewer`） |
 |---|---|---|---|---|
 | **`L1`（低）** | coordinator 直接读 | 一致性自检通过后**自动定稿**（不额外停顿） | coordinator 或隔离 `implementer` | 1 路隔离 `reviewer`，覆盖三视角（A + B + C） |
 | **`L2`（中）** | 隔离 `explorer` | **人类审阅并确认**（需要时多轮打磨） | 隔离 `implementer` | 1 路隔离 `reviewer`，覆盖三视角（A + B + C） |
@@ -113,7 +103,7 @@ coordinator 没有 brief；把某个角色的 brief 装载进隔离上下文。�
 |---|---|
 | `references/prepare-phase.md` | 新任务：intake、基线对齐、看板与目录初始化 |
 | `references/plan-phase.md` | 进入 Plan：澄清、探索、量表、计划卡点 |
-| `references/execute-phase.md` | 进入 Execute |
+| `references/implement-phase.md` | 进入 Implement（入口闸门、委派、完成硬门控） |
 | `references/verify-phase.md` | 进入 Verify；向人类汇总审查结果 |
 | `references/wrap-up.md` | 人类本地确认 -> 经验沉淀、ADR、Changelog、归档 |
 | `references/submit-phase.md` | 提交、Draft MR、任务状态流转 |
@@ -130,7 +120,7 @@ coordinator 没有 brief；把某个角色的 brief 装载进隔离上下文。�
 - 委派偏好：是否允许 subagent，或更严格的卡点（如 `L1` 也须人类确认计划）；
 - 更严格的任务入口或发布默认值。
 
-覆盖项不能静默绕过的受保护约束：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 须人类拍板架构、Preflight 闸门、Wrap-up/Submit 前须人类本地确认、`references/roles.md` 的角色写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。与受保护规则冲突的覆盖项属于未决状态：向人类确认。
+覆盖项不能静默绕过的受保护约束：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 须人类拍板架构、Implement 入口闸门（干净工作区、独立任务分支、已定稿计划；非 VCS 先确认）、`implementer` 对已配置检查的完成硬门控、Wrap-up/Submit 前须人类本地确认、`references/roles.md` 的角色写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。与受保护规则冲突的覆盖项属于未决状态：向人类确认。
 
 ## 会话结束
 

@@ -1,7 +1,7 @@
 # Verify Phase
 
 Independently verify the implementation across **automated engineering checks** and
-**multi-angle independent code review**, clean up actionable findings via Execute when
+**multi-angle independent code review**, clean up actionable findings via Implement when
 needed, and synthesize the verified result for **human local review**.
 
 Two verification tracks run and are recorded separately:
@@ -23,12 +23,12 @@ authorize shell commands.
 
 ### 1. Run the engineering checks track
 
-Execute the applicable project-declared checks and task-specific plan checks against the
+Run the applicable project-declared checks and task-specific plan checks against the
 candidate working tree:
 
 - Record each check in `journal.md`: check/command name, `required` | `advisory`,
   `pass` | `fail` | `untested`, covered revision/diff, and exit status + key output
-  (reusing fresh Execute results only when covered files, command, and environment are
+  (reusing fresh Implement results only when covered files, command, and environment are
   demonstrably unchanged - see Evidence freshness below).
 - Missing tool/environment -> `untested` (blocks if `required`; never report as `pass`).
 - Observed failure (compile error, failing test, lint/prettier violation) -> `fail`.
@@ -37,7 +37,10 @@ candidate working tree:
 ### 2. Run multi-angle `reviewer` verification (inspired by `/simplify`)
 
 To avoid single-prompt attention dilution on non-trivial changes, dispatch `reviewer`
-(`references/roles.md` carries the Lens A / B / C criteria) by Complexity Level:
+(`references/roles.md` carries the Lens A / B / C criteria) by Complexity Level. Always
+pass the shared **Coding standards** list from `journal.md` `## Findings` to the
+unified `reviewer` (and to Lens B on `L3`/`L4`) so review enforces the exact same
+standards source given to `implementer`:
 
 - **`L1` / `L2` - 1 isolated `reviewer` covering all 3 lenses**: one read-only isolated
   context evaluates *Lens A (Intent, Correctness & Safety)*, *Lens B (Reuse, Simplicity
@@ -81,7 +84,7 @@ findings (`path:line`), numbered plan gaps, and `Verdict: pass | fail`.
 Before handing anything to the human, close out fixable defects automatically:
 
 - **Failing check, acceptance mismatch, bug/safety defect, coding-standard violation,
-  or clear in-scope reuse/simplification/efficiency fix** -> re-enter **Execute** as a
+  or clear in-scope reuse/simplification/efficiency fix** -> re-enter **Implement** as a
   new round so `implementer` applies the fix, re-runs fast checks, and Verify confirms
   the updated diff.
 - **Flawed acceptance criteria, missing proof method, or scope conflict** -> re-enter

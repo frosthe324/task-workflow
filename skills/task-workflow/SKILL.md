@@ -1,6 +1,6 @@
 ---
 name: task-workflow
-description: Orchestrate a tracked coding task end to end - prepare, plan, execute, verify, wrap-up, and submit - delegating phases to isolated contexts based on task complexity. Use when starting or resuming a task under `.agent/tasks/`, when the user says "start task <id>", "work on <jira-id>", "pick up <task>", "开始做 <task> 任务", or asks to continue or wrap up a tracked task.
+description: Orchestrate a tracked coding task end to end - prepare, plan, implement, verify, wrap-up, and submit - delegating phases to isolated contexts based on task complexity. Use when starting or resuming a task under `.agent/tasks/`, when the user says "start task <id>", "work on <jira-id>", "pick up <task>", "开始做 <task> 任务", or asks to continue or wrap up a tracked task.
 ---
 
 # Task Workflow
@@ -62,45 +62,32 @@ To resume a task that already has a directory:
 
 ## State machine
 
-    Prepare -> Plan -> [Preflight] -> Execute -> Verify -> [Human Confirm] -> Wrap-up -> Submit -> (In Review)
+    Prepare -> Plan -> Implement -> Verify -> [Human Confirm] -> Wrap-up -> Submit -> (In Review)
 
 Phases are **re-enterable**; there are no hardcoded back-edges. When work must be
 redone, the coordinator picks the *earliest* phase needing revision - wrong code
-returns to Execute, wrong acceptance criteria return to Plan. Every re-entry is a new
+returns to Implement, wrong acceptance criteria return to Plan. Every re-entry is a new
 round in the journal's `## Log`.
 
 Clarification follows one policy wherever it happens (initial **Clarify**, a plan
-iteration raising new ambiguity, or a return to Plan after Execute or Verify):
+iteration raising new ambiguity, or a return to Plan after Implement or Verify):
 `references/plan-phase.md`. Never guess missing requirements; reopen only the affected
 branches, keep settled answers that still hold, and take a clear code-only fix straight
-to Execute.
+to Implement.
 
-- **Prepare** - intake, baseline alignment, archive sweep, `WIP` board + task dir.
-- **Plan** - clarify, explore code & standards, rate `L1`–`L4`, gate the plan; artifact
-  `plan.md`.
-- **Preflight** - gate into Execute: clean tree, task branch, finalized plan.
-- **Execute** - implement the plan, clear fast checks; code + `journal.md`.
-- **Verify** - engineering checks + independent multi-angle review -> `review.md` for
-  human local confirmation.
+- **Prepare** - intake, baseline alignment, archive sweep, declared coding-standards
+  index, `WIP` board + task dir.
+- **Plan** - clarify, explore code, resolve layered coding standards by touched
+  language & fast checks, rate `L1`–`L4`, gate the plan; artifact `plan.md`.
+- **Implement** - pass entry gate (clean tree, dedicated task branch, finalized plan;
+  confirm first if non-VCS), implement against shared coding standards, and clear the
+  hard completion gate (`format`/`lint`/`build`/`test`); code + `journal.md`.
+- **Verify** - engineering checks + independent multi-angle review (sharing the same
+  coding-standards list) -> `review.md` for human local confirmation.
 - **Wrap-up** - closeout after confirmation: lessons, ADRs, `CHANGELOG.md`.
 - **Submit** - commit, push a **Draft MR** (or hold locally), status -> `In Review`.
 - **In Review** - team review; archive to `.agent/tasks/completed/` once merged
   (passively detected later, or reported by the human).
-
-### Preflight (gate into Execute)
-
-Do not start implementation until all hold:
-
-1. **VCS present** - is the working directory a repository? If not, skip 2-3 and
-   confirm with the human first.
-2. **Worktree clean** - no unrelated uncommitted changes (untracked `.agent/` task
-   files are fine when gitignored; if tracked, keep commits scoped). Never switch
-   branches over dirty project files.
-3. **Task branch in place** - create or check out the dedicated task branch (e.g.,
-   `feat/{task-id}`) off the aligned baseline commit. Never commit task code onto
-   `master`/`main` unless the human explicitly asks.
-4. **Plan finalized** - `plan.md` carries its `Complexity` rating and `Status: final`
-   (auto-finalized for unambiguous `L1`; human-approved for `L2`/`L3`/`L4`).
 
 ## Complexity-driven delegation
 
@@ -108,7 +95,7 @@ Plan assigns a single **Complexity Level (`L1`–`L4`)** from five engineering
 indicators (dispersion, coupling $C_a$/$C_e$, blast radius & reversibility, Cynefin
 determinism, verification oracle readiness; rubric: `references/plan-phase.md`):
 
-| Complexity | Explore | Plan gate | Execute | Verify (checks + `reviewer`) |
+| Complexity | Explore | Plan gate | Implement | Verify (checks + `reviewer`) |
 |---|---|---|---|---|
 | **`L1` (Low)** | Coordinator reads directly | **Auto-finalize** after consistency check (no extra pause) | Coordinator or isolated `implementer` | 1 isolated `reviewer`, all 3 lenses (A + B + C) |
 | **`L2` (Medium)** | Isolated `explorer` | **Human review & approval** (multi-round if needed) | Isolated `implementer` | 1 isolated `reviewer`, all 3 lenses (A + B + C) |
@@ -165,7 +152,7 @@ References live in `references/`, read only when needed:
 |---|---|
 | `references/prepare-phase.md` | new task: intake, baseline, board setup |
 | `references/plan-phase.md` | entering Plan: clarify, explore, rubric, plan gate |
-| `references/execute-phase.md` | entering Execute |
+| `references/implement-phase.md` | entering Implement (entry gate, delegation, completion gate) |
 | `references/verify-phase.md` | entering Verify; human review summary |
 | `references/wrap-up.md` | confirmed locally -> lessons, ADRs, changelog, archive |
 | `references/submit-phase.md` | commit, Draft MR, tracker status |
@@ -188,9 +175,11 @@ storage). Deviations belong under the exact heading `## Overrides of task-workfl
 
 Protected invariants overrides cannot silently bypass: zero-guessing on ambiguous
 requirements, `L2`/`L3` human plan approval, `L4` human architectural sign-off, the
-preflight gate, human local confirmation before Wrap-up/Submit, role write contracts in
-`references/roles.md`, honest degraded and `untested` labels, and the host's permission
-model. An override that conflicts with a protected rule is unresolved: ask the human.
+Implement entry gate (clean tree, dedicated task branch, finalized plan; non-VCS
+confirmation), the `implementer` completion gate on configured checks, human local
+confirmation before Wrap-up/Submit, role write contracts in `references/roles.md`,
+honest degraded and `untested` labels, and the host's permission model. An override
+that conflicts with a protected rule is unresolved: ask the human.
 
 ## Session end
 

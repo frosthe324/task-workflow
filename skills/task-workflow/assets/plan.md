@@ -11,7 +11,7 @@
 
 ## Change list
 
-<!-- One line per step. IDs are stable; the journal references them. Execute follows
+<!-- One line per step. IDs are stable; the journal references them. Implement follows
      dependency order, not ID values, and aligns with project coding standards. -->
 - [ ] T1 - {task} - files: `{path}` - depends: -
 - [ ] T2 - {task} - files: `{path}` - depends: T1

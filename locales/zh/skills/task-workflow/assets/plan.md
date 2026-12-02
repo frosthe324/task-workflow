@@ -11,7 +11,7 @@
 
 ## 改动清单
 
-<!-- 每步一行。ID 稳定；由 journal 引用。Execute 按依赖顺序执行，而非按 ID 顺序，并对齐项目编码规范。 -->
+<!-- 每步一行。ID 稳定；由 journal 引用。Implement 按依赖顺序执行，而非按 ID 顺序，并对齐项目编码规范。 -->
 - [ ] T1 - {任务} - files: `{path}` - depends: -
 - [ ] T2 - {任务} - files: `{path}` - depends: T1
 

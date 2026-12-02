@@ -13,11 +13,14 @@ resume path in `SKILL.md` - never restart intake or overwrite branch state on re
 ## Order
 
 1. **Project context.** Read `.agent/AGENTS.md` (directory structure, user-profile path,
-   optional external task-source and baseline-branch declarations, ADR/changelog
-   conventions, checks, overrides), then `.agent/kanban.md`, the declared user profile
-   (if configured), and `.agent/memory/MEMORY.md`. Undeclared user profile or unfilled
-   placeholder: skip cleanly and note the skip in `journal.md` once created. Never guess
-   a path or create a profile implicitly.
+   optional external task-source, baseline-branch, and coding-standards source
+   declarations, ADR/changelog conventions, checks, overrides), then `.agent/kanban.md`,
+   the declared user profile (if configured), and `.agent/memory/MEMORY.md`. Note any
+   declared coding-standards paths or external/shared sources as a lightweight index
+   only (do not load full style docs into coordinator context yet - Plan resolves exact
+   standards by touched language). Undeclared user profile or unfilled placeholder:
+   skip cleanly and note the skip in `journal.md` once created. Never guess a path or
+   create a profile implicitly.
 2. **Task intake (external source -> local fallback).** Extract background,
    requirements, and acceptance criteria following the priority chain below.
 3. **Git baseline alignment.** Check the local workspace and align to the latest commit
@@ -33,8 +36,8 @@ resume path in `SKILL.md` - never restart intake or overwrite branch state on re
      entry if the task came from an external source or direct prompt.
    - Create `.agent/tasks/{task-id title}/` (or `{yyyy-MM-dd title}` when there is no
      external ID) from `assets/plan.md` and `assets/journal.md`.
-   - Record the intake summary, source link/ID, open gaps, and aligned baseline SHA
-     under `journal.md` `## Findings`.
+   - Record the intake summary, source link/ID, open gaps, aligned baseline SHA, and
+     any declared coding-standards index under `journal.md` `## Findings`.
 6. Enter **Plan** (`references/plan-phase.md`).
 
 ## Intake: task source priority
@@ -112,8 +115,10 @@ to the latest mainline baseline whenever safe, and warns explicitly whenever it 
 4. **Record provenance.** Record `<remote>/<base-branch>`, exact commit SHA, alignment
    mode (`synced` vs. human-confirmed `local-only`), and observation timestamp in
    `journal.md` `## Findings`.
-5. **Non-Git.** Record the VCS state instead of a Git SHA; Preflight still confirms
-   before modifying code.
-6. **Task branch timing.** Stay on the aligned base branch during Plan (read-only), or
-   create the task branch at **Preflight** right before Execute (`SKILL.md`), so human
-   and agent inspect the same baseline code throughout planning.
+5. **Non-Git.** Record the VCS state instead of a Git SHA; the **Implement** entry
+   gate (`references/implement-phase.md`) still confirms with the human before
+   modifying code.
+6. **Task branch timing.** Stay on the aligned base branch during Plan (read-only),
+   then create or check out the dedicated task branch at the **Implement** entry gate
+   (`references/implement-phase.md`), so human and agent inspect the same baseline code
+   throughout planning.

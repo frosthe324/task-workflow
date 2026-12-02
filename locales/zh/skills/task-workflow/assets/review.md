@@ -31,4 +31,4 @@ Revision: {候选 SHA | 确切工作 diff}
 
 ## 结论
 
-{pass / fail} - {通过时：向人类呈交总审汇报与 Wrap-up 预览等待本地确认；失败时：退回 Execute 或 Plan}
+{pass / fail} - {通过时：向人类呈交总审汇报与 Wrap-up 预览等待本地确认；失败时：退回 Implement 或 Plan}

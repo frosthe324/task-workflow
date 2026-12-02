@@ -46,4 +46,4 @@
 ## 提交后的可选 CI 与 MR 评审跟进
 
 - **CI 观察**：推送后如实检查所推 SHA 的流水线状态（`pending` 就是 `pending`，绝不提前宣称全绿）。为任何检查设定时限，而不是无限阻塞。
-- **后续 MR 评审反馈**：续做一个 `In Review` 任务时，按评审意见回到最早需要修订的阶段（改代码进 `Execute`，改需求/验收标准进 `Plan`），走完增量 `Verify` -> 人类本地确认 -> 增量 `Wrap-up`（仅在受影响时更新 memory/ADR/CHANGELOG）-> `Submit` 推送更新 Draft MR。
+- **后续 MR 评审反馈**：续做一个 `In Review` 任务时，按评审意见回到最早需要修订的阶段（改代码进 `Implement`，改需求/验收标准进 `Plan`），走完增量 `Verify` -> 人类本地确认 -> 增量 `Wrap-up`（仅在受影响时更新 memory/ADR/CHANGELOG）-> `Submit` 推送更新 Draft MR。
