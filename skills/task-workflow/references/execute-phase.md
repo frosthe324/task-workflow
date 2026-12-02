@@ -11,8 +11,9 @@ records - the coordinator owns those.
 
 1. **Pass Preflight (`SKILL.md`).** Confirm VCS status, clean worktree, dedicated task
    branch checked out from the aligned baseline commit (e.g., `feat/{task-id}`), and
-   `plan.md` marked `Status: final` (with `L2`+ human plan approval recorded). Do not
-   touch code if Preflight fails.
+   `plan.md` marked `Status: final` - auto-finalized for `L1`, human plan approval
+   recorded for `L2`/`L3`, and human architectural sign-off plus the approved plan /
+   breakdown recorded for `L4`. Do not touch code if Preflight fails.
 2. **Dispatch by Complexity Level:**
    - **`L1` (Low)**: The coordinator may implement directly, or delegate to an isolated
      `implementer` (`references/roles.md`) when context isolation helps.

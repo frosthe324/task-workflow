@@ -1,28 +1,28 @@
 # Execute 阶段
 
-在任务分支上按计划的复杂度等级实现已定稿的 `plan.md`，主动对齐项目编码规范并通过本地快速验证通道自检。
+在任务分支上按复杂度等级实现定稿计划，遵循项目编码规范，并通过本地快速检查自检。
 
-产物：项目代码与测试改动、`journal.md` 中的执行记录与验证证据，以及 `plan.md` 中勾选完成的任务项。`implementer` 角色绝不编辑 `.agent/` 任务记录 - 任务记录始终由 coordinator 维护。
+产物：项目代码改动，加上 `journal.md` 中的执行证据与 `plan.md` 中已勾选的任务项。`implementer` 角色绝不编辑 `.agent/` 任务记录 - 那些归 coordinator 所有。
 
 ## 步骤
 
-1. **通过 Preflight 闸门（`SKILL.md`）。** 确认仓库状态正常、工作区无无关脏改动、已从对齐基线切出独立任务分支（如 `feat/{task-id}`），且 `plan.md` 标记为 `Status: final`（`L2`+ 已获人类计划确认）。未通过前绝不改代码。
-2. **按复杂度等级调度实现角色：**
-   - **`L1`（低复杂度）**：可由 coordinator 直接实现，或在需要隔离上下文时委派给 `implementer`（`references/roles.md`）。
-   - **`L2`（中复杂度）**：将 `implementer` brief 连同定稿的 `plan.md`、相关 `## Findings`（含编码规范与可复用工具信息）及任务分支装载进隔离上下文执行。
-   - **`L3` / `L4`（高复杂度 / 已拍板极高复杂度）**：委派给隔离的 `implementer`。当改动清单存在清晰的独立依赖波次或互不重叠的子模块时，coordinator 可按波次分阶段（或针对无交集文件集并行）调度多个 `implementer`，并在波次间核验集成状态。
-   - *（宿主降级回退）*：若宿主无法或禁止创建隔离上下文，由 coordinator 按 `implementer` 契约执行，并在 `journal.md` 标注 `degraded`。
-3. **主动对齐项目编码规范与既有公共抽象。** 编码前与编码过程中，主动参照已检索到的项目编码规范（`.agent/AGENTS.md`、风格指南、Linter/Formatter 配置及邻近代码惯例），优先复用仓库已有 helper / 工具模块，避免重复造轮子。
-4. **按依赖顺序推进。** 严格按 `plan.md` 的 `depends:` 拓扑顺序实现，而非机械按编号顺序。每次 `implementer` 完成后上报已完成任务 ID（`T1`、`T2`…）、修改文件清单与检查命令结果；由 coordinator 在 `plan.md` 中勾选对应任务项。
-5. **运行快速验证通道与计划测试。** 在结束 Execute 前，必须运行：
+1. **通过 Preflight（`SKILL.md`）。** 确认 VCS 状态、工作区干净、已从对齐的基线提交签出独立任务分支（如 `feat/{task-id}`），且 `plan.md` 标记为 `Status: final` - `L1` 自动定稿，`L2`/`L3` 记录了人类计划确认，`L4` 记录了人类架构拍板以及获批的计划/拆解。Preflight 未通过前绝不改代码。
+2. **按复杂度等级调度：**
+   - **`L1`（低）**：coordinator 可直接实现，或在上下文隔离有帮助时委派给隔离的 `implementer`（`references/roles.md`）。
+   - **`L2`（中）**：把 `implementer` brief 连同定稿的 `plan.md`、相关 `## Findings`（含编码规范与可复用工具）与目标任务分支装载进隔离上下文。
+   - **`L3` / `L4`（高 / 已获批的极高）**：委派给隔离的 `implementer`。当改动清单存在明显独立的依赖波次或互不重叠的子系统时，coordinator 可调度串行的波次运行（或在互不重叠的文件集上并行运行），并在波次之间核验集成结果。
+   - *（宿主回退）*：若隔离委派不可用或被禁止，coordinator 按 `implementer` 契约执行，并在 `journal.md` 记为 `degraded`。
+3. **对齐项目编码规范与既有抽象。** 编码前与编码过程中，主动参照已发现的编码约定（`.agent/AGENTS.md`、风格指南、linter/formatter 配置、邻近代码写法），并复用仓库既有 helper/工具，而不是重复实现逻辑。
+4. **按依赖顺序实现。** 遵循 `plan.md` 中的 `depends:` 边，而不是 ID 顺序。每次 `implementer` 运行都上报已完成的任务 ID（`T1`、`T2`…）、改动文件与确切的检查输出；由 coordinator 在 `plan.md` 中勾选已完成项。
+5. **运行快速验证通道与计划测试。** 结束 Execute 前必须运行：
    - `plan.md` 点名的任务专属单测/回归测试；以及
-   - 仓库存在的快速验证通道（`format` / `prettier`、`lint`、`build` / `typecheck`、快速 `test` 命令），在 Execute 内部即刻修干净排版、静态检查、编译/类型及测试报错，绝不把明显破损的代码甩给 Verify。
-6. **写入 `journal.md`。** 向 `## Log` 追加本轮记录：完成的任务 ID、改动文件、运行的验证命令与结果（作为 Verify 的输入证据）及实现备注。
+   - 仓库可用的快速验证通道（`format` / `prettier`、`lint`、`build` / `typecheck`、快速 `test` 目标），把格式、lint、编译与测试回归就在 Execute 内部修干净，绝不把破损代码交给 Verify。
+6. **写入 `journal.md`。** 在 `## Log` 下追加本轮记录：已完成的任务 ID、改动文件、确切的验证命令与结果（作为 Verify 的原始证据），以及任何实现备注。
 
-## 若发现计划假设不成立
+## 若发现计划本身有误
 
-立即停下，不要临场自由发挥绕过约束。退回 **Plan** 阶段：修订 `plan.md`，复核复杂度等级（若原 `L1` 任务暴露出跨模块耦合或单向门风险，按实上调为 `L2`+），按对应等级重新履行人类确认卡点并定稿后，再作为新一轮进入 Execute。
+停下。不要在破损假设或冲突约束周围即兴发挥。退回 **Plan**：更新 `plan.md`，重评复杂度（若 `L1` 任务暴露出 `L2`+ 耦合或风险则上调），按复杂度卡点要求取得人类确认，重新定稿，再作为新一轮重入 Execute。
 
 ## 然后
 
-进入 **Verify** 阶段（`references/verify-phase.md`）。
+直接进入 **Verify**（`references/verify-phase.md`）。

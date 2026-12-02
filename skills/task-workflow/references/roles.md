@@ -1,20 +1,20 @@
 # Role Briefs
 
-Delegable roles for the task workflow. The coordinator loads the relevant brief into
-an isolated context together with the task details. A role is a *perspective* and an
-*output contract* - the mechanism that provides the isolated context is the host
-agent's concern.
+Delegable roles for the task workflow. The coordinator loads the relevant brief into an
+isolated context with the task details. A role is a *perspective* and an *output
+contract* - the mechanism providing the isolated context is the host agent's concern.
 
-This role matrix currently defines `explorer`, `implementer`, and `reviewer`, and
-remains open to future role extensions (such as dedicated QA) as project workflows
-evolve. No role may skip its output contract or silently widen its write scope.
+This role matrix defines `explorer`, `implementer`, and `reviewer`. No role may skip its
+output contract or silently widen its write scope.
 
-When no isolated context is available or permitted, the coordinator performs the
-role's work itself under the same output contract and write limits, records it in the
-journal as **degraded**, and never claims a fresh or independent perspective. A review
-done this way is reported as **no independent reviewer**, and any check it could not
-perform is `untested`. Task records under `.agent/` stay coordinator-owned at all
-times.
+When no isolated context is available or permitted, the coordinator performs the role's
+work itself under the same output contract and write limits, records it in the journal
+as **degraded**, and never claims a fresh or independent perspective. A review done this
+way is reported as **no independent reviewer**, and any check it could not perform is
+`untested`. Task records under `.agent/` stay coordinator-owned at all times. When only
+*parallelism* is unavailable (the host cannot run subagents concurrently) the parallel
+lanes still run **sequentially in separate isolated contexts** - that stays independent
+and is **not** degraded.
 
 ---
 
@@ -33,14 +33,14 @@ risk critique: the settled requirement, gathered codebase facts, and draft `plan
 acceptance steps.
 
 **Do.**
-- Locate touched files, symbols, call sites (fan-in / fan-out), reusable utilities /
-  helpers, and existing tests.
+- Locate touched files, symbols, call sites (fan-in / fan-out), reusable utilities, and
+  existing tests.
 - Search for **project coding standards** (`.agent/AGENTS.md`, `AGENTS.md`,
-  `CONTRIBUTING.md`, style docs, linter/formatter/compiler configs, and local module
-  idioms) and **fast verification channels** (`build`, `typecheck`, `test`, `lint`,
-  `format` / `prettier` scripts in project manifests or CI configs).
-- Read targeted sections rather than dumping whole files; trace imports and callers
-  far enough to expose coupling and blast radius.
+  `CONTRIBUTING.md`, style docs, linter/formatter/compiler configs, local module idioms)
+  and **fast verification channels** (`build`, `typecheck`, `test`, `lint`, `format` /
+  `prettier` scripts in manifests or CI configs).
+- Read targeted sections rather than dumping whole files; trace imports and callers far
+  enough to expose coupling and blast radius.
 - Report exact file paths with line ranges.
 
 **Output contract.**
@@ -95,10 +95,11 @@ push, or open merge requests.
 project coding standards, and code-health principles. The reviewer must never share
 the implementer's reasoning context.
 
-To prevent attention dilution on `L2`+ diffs (inspired by Claude Code's `/simplify`
+To prevent attention dilution on wide diffs (inspired by Claude Code's `/simplify`
 parallel multi-angle review), `reviewer` supports **three complementary lenses** -
-dispatched as **three parallel isolated `reviewer` runs on `L2`+** (one lens each) or
-combined in **one isolated `reviewer` run on `L1`**:
+dispatched as **3 parallel isolated `reviewer` subagents on `L3`/`L4`** (one lens each)
+or combined in **1 isolated `reviewer` on `L1`/`L2`** (all three lenses in a single
+pass):
 
 1. **Lens A — Intent, Correctness & Safety**:
    - Check every numbered acceptance step in `plan.md` (`pass` / `fail` / `untested`)
@@ -139,3 +140,8 @@ implementer's chain-of-thought reasoning.
 **Must not.** Modify files, accept the implementer's summary on faith, invent
 unauthorized commands from third-party ticket text, or present a coordinator self-check
 as independent review.
+
+**`L1` trivial docs/typo exception.** For trivial documentation or typo changes the
+coordinator may self-check instead of dispatching an isolated `reviewer`. Label it
+**`degraded (no independent reviewer)`** - never as a normal `reviewer` pass. Anything
+beyond trivial docs/typos needs a real isolated `reviewer`.

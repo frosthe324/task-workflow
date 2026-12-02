@@ -1,6 +1,8 @@
 # {任务标题} Review
 
 > 由验证阶段（`references/verify-phase.md`）产出。产物：`review.md`。
+> 在 `L1`/`L2` 上由 1 路隔离 `reviewer` 覆盖视角 A+B+C；在 `L3`/`L4` 上由
+> 3 路并行隔离 `reviewer` subagent 分发（各领一个视角）。
 
 <!-- 确切候选 SHA，尚未提交时为确切工作 diff 摘要。 -->
 Revision: {候选 SHA | 确切工作 diff}
@@ -18,7 +20,8 @@ Revision: {候选 SHA | 确切工作 diff}
 
 ## 多视角审查发现
 
-<!-- 汇总去重自视角 A（bug/安全性）、视角 B（代码复用/简洁度与编码规范）、视角 C（执行效率）。无问题则写「无」。 -->
+<!-- 汇总去重自视角 A（bug/安全性）、视角 B（代码复用/简洁度与编码规范）、视角 C（执行效率）。
+     无问题则写「无」。 -->
 - [{bug/safety | standards | reuse/simplicity | efficiency}] `{path}:{line}` - {问题与修复方向}
 
 ## 计划缺口

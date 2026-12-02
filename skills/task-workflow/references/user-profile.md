@@ -11,19 +11,19 @@ project-agnostic**.
 ## Why a single file
 
 The same user's preferences are consistent across projects (communication style,
-decision taste, environment habits). Duplicating them into each project's memory is
+decision taste, environment habits), so duplicating them into each project's memory is
 both hoarding and drift. Project memory handles project judgments; the profile keeps
-the user-level part once, so an agent reads one file instead of reconstructing
+the user-level part once, and an agent reads one file instead of reconstructing
 preferences per project.
 
 Where that file lives and whether it is shared are independent choices the project
-makes: a location outside the repository or a file inside it, either way, and sharing
-across projects is optional. This skill fixes neither. Relative paths resolve from the
-repository root; `~` follows the host's home-directory convention.
+makes: inside or outside the repository, shared across projects or not. This skill fixes
+neither. Relative paths resolve from the repository root; `~` follows the host's
+home-directory convention.
 
 No declared path, or an unfilled placeholder: skip the profile and, once the task
-records exist, note the skip in the journal. Never create a profile implicitly, and
-never guess a filesystem location.
+records exist, note the skip in the journal. **Never create a profile implicitly, and
+never guess a filesystem location.**
 
 ## When to write
 

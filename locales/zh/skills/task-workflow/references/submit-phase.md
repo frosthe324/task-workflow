@@ -1,54 +1,49 @@
 # Submit 阶段
 
-提交已验证的源码与收尾产物，创建 **Draft Merge Request**（或按要求仅保留本地提交），并将任务状态同步更新为 **`In Review`**。
+提交已验证的改动与收尾产物，发布 **Draft Merge Request**（或按人类要求仅保留本地），并把任务状态流转为 **`In Review`**。Submit 作为人类确认后 **Wrap-up** 步骤（`references/wrap-up.md`）的交付半场运行，由人类的本地确认与收尾批准一并覆盖。
 
-Submit 作为人类本地确认后 **Wrap-up** 收尾流程（`references/wrap-up.md`）的交付半场紧接运行，由人类的收尾确认一并授权。
+## 提交前闸门
 
-## 提交前核验闸门
+在暂存或提交前，确认以下四条不变量：
 
-在暂存（stage）与提交前逐项确认：
+1. **验证依然成立** - 没有任何生产或测试文件偏离 Verify 通过时的状态（或偏离 Wrap-up 开始时增量 Verify 的状态）。自 `review.md` 以来只应新增 Wrap-up 收尾文件（`CHANGELOG.md`、获批的项目内 ADR，以及适用时纳入 git 跟踪的 `.agent/memory/`）。
+2. **无阻塞缺口** - `review.md` 为 `Verdict: pass`，全部 `required` 工程检查通过，`## Pending verification / decisions` 中没有未解决的阻塞项。
+3. **分支正确** - 当前分支就是任务分支（不是 `master`/`main`，除非人类显式要求直接提交主干）。
+4. **暂存范围干净** - 只暂存本任务的文件：已验证的源码与测试改动；Wrap-up 产生的 `CHANGELOG.md` 与获批的项目内 ADR；`.agent/` 文件*仅*按 `.agent/AGENTS.md` / `.gitignore` 中的仓库跟踪策略处理（绝不 `git add -f` 被忽略的 `.agent/` 过程文件，绝不把无关的未跟踪文件扫进提交）。
 
-1. **验证依然有效** - 业务源码与测试文件相对 Verify 通过时（或 Wrap-up 第 1 步增量复核后）无未验改动；自 `review.md` 以来仅新增 Wrap-up 收尾文档（`CHANGELOG.md`、获批的项目内 ADR、以及纳入版本跟踪的 `.agent/memory/`）。
-2. **无阻塞缺口** - `review.md` 结论为 `pass`，所有 `required` 工程检查已通过，`## Pending verification / decisions` 中无未决阻塞项。
-3. **分支正确** - 当前位于独立任务分支（除非人类显式要求直接提交主干，否则绝不直接提交到 `master`/`main`）。
-4. **暂存边界干净** - 只暂存本任务应交付的文件：
-   - 已验证的源码与测试改动；
-   - Wrap-up 更新的 `CHANGELOG.md` 与项目内 ADR；
-   - `.agent/` 下的文件严格遵循项目 `.agent/AGENTS.md` 与 `.gitignore` 的跟踪策略（绝不强行 `git add -f` 被忽略的本地过程文件，也绝不顺手把工作区无关未跟踪文件打进 commit）。
+## 在任务分支提交
 
-## 在任务分支提交代码
+若存在未提交的任务改动，创建一个干净的提交（或按仓库约定，如 Conventional Commits，做结构化提交）。核验生成的 `HEAD` SHA 与 `git diff <base>..HEAD` 符合预期范围，并把提交 SHA 与基线 ref 记入 `journal.md`。
 
-若仍有未提交的任务改动，按仓库 commit 规范（如 Conventional Commits）在任务分支生成干净的提交。核验生成的 `HEAD` SHA 及 `git diff <base>..HEAD` 范围完全符合预期，将提交 SHA 与基线 ref 记入 `journal.md`。
-
-随后按人类确认的交付方式走 **轨道 B（默认：推送 + Draft MR + 状态改 `In Review`）** 或 **轨道 A（仅本地 commit）**。
+随后按 **Track B**（人类批准完整收尾/MR 交付时的默认路径）或 **Track A**（仅本地提交）执行。
 
 ---
 
-## 轨道 B — 默认交付：推送分支、创建 Draft MR、状态流转为 `In Review`
+## Track B — 默认：推送、Draft MR，状态 -> `In Review`
 
-1. **确认分支提交范围。** 确认当前分支在对齐基线之上仅包含本次获批的任务提交；若混入意外提交，停下与人类确认后再推送。
-2. **推送任务分支**至目标远端（`git push -u <remote> <task-branch>`）。
-3. **创建 Draft Merge Request / Pull Request**（指向基线主干分支，使用宿主 PR/MR 工具、`glab mr create --draft`、`gh pr create --draft` 或等价客户端）：
-   - **默认一律创建为 Draft**（除非人类明确要求直接创建正式 MR）。Agent 绝不自行将 MR 置为 Ready、自批或合并。若宿主/客户端不支持 Draft 模式，创建前先停下询问人类。
-   - **MR 描述正文（Overview）**：包含任务目标、复杂度等级（`L1`–`L4`）、核心改动摘要、验证证据（工程检查 + 验收步骤结论），以及关联任务单号与本次新增的 ADR 路径。
-4. **先写 `journal.md`。** 将 `## Status` 更新为 `Phase: In Review`，写入 Draft MR 链接与已推送 commit SHA（作为后续处理 MR 评论时的续做锚点）。
-5. **同步修改任务状态（`In Progress` / `WIP` -> `In Review`）：**
-   - **本地看板（`.agent/kanban.md`）**：将条目从 `WIP` 移入 `In Review` 并附上 Draft MR 链接（`- [ ] {task-id} {title} — MR: {url}`）。
-   - **外部项目/任务数据源**（Jira、飞书、Linear、GitHub/GitLab Issues 等）：若任务来自外部数据源且宿主工具具备状态流转能力，先查询该单据实际支持的目标状态，将其从进行中状态（如 `In Progress`）流转为评审态（如 `In Review`），绝不盲猜状态名；若当前仅具只读权限或无对应写工具，向人类汇报 Draft MR 链接并提示手动切换单据状态。
-
----
-
-## 轨道 A — 仅本地提交（不 push / 不建 MR）
-
-当人类明确要求仅保留在本地（如"先只本地 commit 不推远端"，或纯本地无远端 MR 流程的仓库）：
-
-- 完成上方本地 commit 后即止步：不执行 `git push`、不创建 MR、不修改外部任务系统状态。
-- **本地暂存待发（后续再推）**：在 `.agent/kanban.md` 保持 `WIP`，在 `journal.md` 记录 `(local commit <sha>, push held)`；日后人类要求推送且 `HEAD` 未变时，直接从轨道 B 第 1 步继续，无需重复 commit。
-- **纯本地直接结项（无 MR 流程）**：若人类确认无需 MR 且任务已彻底完成，直接执行 `references/wrap-up.md` 的「评审合入后的目录归档」（移入 `completed/` 并更新看板至 `Completed`）。
+1. **确认分支范围。** 核验 `HEAD` 在已对齐的基线提交之上只包含获批的任务提交。若存在意外提交，停下并在推送前与人类确认。
+2. **推送任务分支**到目标远端（`git push -u <remote> <task-branch>`）。
+3. **创建 Draft Merge Request / Pull Request**，目标为基线分支（宿主 PR/MR 工具、`glab mr create --draft`、`gh pr create --draft` 或等价方式）：
+   - **默认一律 Draft**，除非人类显式要求现成 MR。绝不自行把 MR 置为 ready、批准或合并。若宿主/客户端不支持 draft MR，创建非 draft MR 前先询问人类。
+   - **概述正文**：目标、复杂度（`L1`–`L4`）、改动摘要、验证证据（工程检查 + 验收结果），以及来源单据与新增 ADR 的链接/ID。
+4. **先写 `journal.md`。** 把 `## Status` 置为 `Phase: In Review`，记录 Draft MR URL 与已发布提交 SHA（后续收到 MR 评审意见时这就是续做锚点）。
+5. **流转任务状态（`In Progress` / `WIP` -> `In Review`）：**
+   - **本地看板（`.agent/kanban.md`）**：把条目从 `WIP` 移入 `In Review` 并附 Draft MR 链接（`- [ ] {task-id} {title} — MR: {url}`）。
+   - **外部项目/任务源**：当任务源自外部跟踪系统、且宿主工具能读取并流转其工作流状态时，先查该系统实际可用的流转（绝不猜状态名），再移入其评审状态。若没有写工具或权限，汇报 Draft MR 链接并提醒人类手动切换外部单据状态。
 
 ---
 
-## 提交后的可选 CI 观察与评审跟进
+## Track A — 仅本地提交（不推送 / 不建 MR）
 
-- **CI 状态观察**：推送后如需查看流水线，针对已知 commit 如实报告状态（`pending` 就是 `pending`，绝不提前宣称全绿），并设定合理等待时限，不无限阻塞会话。
-- **后续响应 MR 评审修改**：续做处于 `In Review` 的任务时，按评审意见选择最早需修订的阶段（改代码进 `Execute`，改验收标准进 `Plan`），走完增量 `Verify` -> 人类本地确认 -> 增量 `Wrap-up`（仅在结论或变更说明受影响时同步更新记忆/ADR/CHANGELOG）-> `Submit` 推送更新原 Draft MR。
+当人类显式要求改动只留在本地（如 `"只在本地提交"`，或仓库本身没有远端 MR 流程）：
+
+- 本地提交后即止步：不 `git push`、不建 MR、不流转外部跟踪系统。
+- **本地暂存（等待后续推送）**：在 `.agent/kanban.md` 中把任务留在 `WIP`，并在 `journal.md` 记录 `(local commit <sha>, push held)`。日后发布时若 `HEAD` 未变，只需推送 + Draft MR + 状态流转（无需重新提交）。
+- **本地直接结项（无 MR 流程）**：若人类确认任务已在本地完成、不需要 MR 环节，则执行 `references/wrap-up.md` 的 **Post-Review Archive**（`mv` 到 `completed/`，看板条目移入 `Completed`）。
+
+---
+
+## 提交后的可选 CI 与 MR 评审跟进
+
+- **CI 观察**：推送后如实检查所推 SHA 的流水线状态（`pending` 就是 `pending`，绝不提前宣称全绿）。为任何检查设定时限，而不是无限阻塞。
+- **后续 MR 评审反馈**：续做一个 `In Review` 任务时，按评审意见回到最早需要修订的阶段（改代码进 `Execute`，改需求/验收标准进 `Plan`），走完增量 `Verify` -> 人类本地确认 -> 增量 `Wrap-up`（仅在受影响时更新 memory/ADR/CHANGELOG）-> `Submit` 推送更新 Draft MR。

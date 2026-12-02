@@ -30,7 +30,7 @@ skill; `README.md` describes what it contains and how to install it.
     adding an isolated read-only spec/risk critique); on `L4`, the human decides
     architectural direction while the coordinator drafts `plan.md` and the step-by-step
     task breakdown.
-- **Parallel 3-lens Verify, coding-standards alignment & fast verification channels**
+- **Multi-angle 3-lens Verify, coding-standards alignment & fast verification channels**
   (`references/verify-phase.md`, `references/execute-phase.md`, `references/roles.md`,
   `assets/AGENTS.md`):
   - Both `implementer` and `reviewer` actively search and align with repository coding
@@ -39,11 +39,12 @@ skill; `README.md` describes what it contains and how to install it.
   - Fast repository verification channels (`build`, `typecheck`, `test`, `lint`,
     `format` / `prettier`) are discovered in Plan and executed in both Execute and
     Verify alongside declared project checks.
-  - Inspired by Claude Code's `/simplify` workflow, `L2`+ Verify dispatches **three
-    parallel isolated `reviewer` subagents** covering complementary lenses (*Intent,
-    Correctness & Safety*, *Reuse, Simplicity & Coding Standards*, and *Efficiency*),
-    deduplicating findings and fixing actionable issues via Execute before handing off
-    to the human.
+  - Inspired by Claude Code's `/simplify` workflow, Verify covers three complementary
+    lenses (*Intent, Correctness & Safety*, *Reuse, Simplicity & Coding Standards*, and
+    *Efficiency*): `L1`/`L2` dispatch **1 isolated `reviewer` covering all 3 lenses**,
+    while `L3`/`L4` dispatch **3 parallel isolated `reviewer` subagents** (one lens
+    each), deduplicating findings and fixing actionable issues via Execute before
+    handing off to the human.
 
 ### Changed
 
@@ -52,14 +53,21 @@ skill; `README.md` describes what it contains and how to install it.
   - After Verify passes both tracks, the coordinator presents a consolidated review
     summary and Wrap-up preview for **human local confirmation**.
   - Once confirmed locally, **Wrap-up** runs immediately as a dedicated closeout step
-    while session context is intact: distilling project-local `.agent/memory/` lessons,
-    writing approved in-repo ADRs, and updating `CHANGELOG.md`, followed directly by
-    **Submit** (committing on the task branch, pushing and opening a **Draft MR** by
-    default or holding locally via Track A, and transitioning task status from
-    `WIP`/`In Progress` to `In Review` in both `kanban.md` and external trackers).
-- **Extensible role matrix** (`SKILL.md`, `references/roles.md`): `explorer`,
-  `implementer`, and `reviewer` delegation scales directly with `L1`–`L4` complexity,
-  removing hardcoded prohibitions against future role extensions (such as dedicated QA).
+    while session context is intact: distilling project-local `.agent/memory/` lessons
+    and approved in-repo ADRs through a **3-tier "experience vs. burden" admission
+    self-check** (`Clear keep`, `Clear drop`, and `Borderline - human call` surfaced
+    in Verify's Wrap-up preview with zero extra interruption turns), and updating
+    `CHANGELOG.md`, followed directly by **Submit** (committing on the task branch,
+    pushing and opening a **Draft MR** by default or holding locally via Track A, and
+    transitioning task status from `WIP`/`In Progress` to `In Review` in both
+    `kanban.md` and external trackers).
+- **Complexity-scaled role matrix & deduplicated skill prose** (`SKILL.md`,
+  `references/*.md`, `assets/*.md`): `explorer`, `implementer`, and `reviewer`
+  delegation scales directly with `L1`–`L4` complexity; removed speculative future-QA
+  placeholder notes, trimmed cross-file duplication (reducing always-loaded `SKILL.md`
+  by ~28% while preserving all protected invariants and self-contained role briefs),
+  separated parallelism-unavailable vs. isolation-unavailable Verify fallbacks, fixed
+  cross-file contract nits, and normalized line endings to LF.
 - **Project-bound memory & configurable user profile** (`references/knowledge.md`,
   `references/user-profile.md`, `assets/AGENTS.md`): `.agent/memory/` storage policy
   and the user-profile path are declared per project in `.agent/AGENTS.md` rather than
