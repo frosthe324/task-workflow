@@ -6,7 +6,7 @@
 
 ## Status
 
-- Phase: {Plan | Execute | Verify | Wrap-up | Submit | In Review}
+- Phase: {Plan | Implement | Verify | Wrap-up | Submit | In Review}
 - 轮次: {N}
 - Complexity: {L1 | L2 | L3 | L4 | pending}
 - MR: {提交后的 Draft MR 链接，未提交则为 -}
@@ -18,7 +18,7 @@
 
 ## Findings
 
-<!-- Prepare 任务提取与基线对齐摘要、explorer 代码探索发现，以及 L3 规范/风险批判记录。 -->
+<!-- Prepare 任务提取与基线对齐摘要、共享编码规范清单（按涉及语言的规范源与关键约束）、explorer 代码探索发现，以及 L3 规范/风险批判记录。 -->
 {...}
 
 ## Pending verification / decisions

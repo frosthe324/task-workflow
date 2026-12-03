@@ -74,8 +74,18 @@ skill; `README.md` describes what it contains and how to install it.
   hardcoding `~/.agents/user-profile.md`.
 - Removed the obsolete pre-v1.0 legacy `handoff.md` fallback note from `SKILL.md`
   resume instructions (`journal.md` `## handoff notes` is the sole handoff mechanism).
+- **Standardized distribution via `npx skills add`** (`README.md`,
+  `scripts/check.mjs`): switched installation instructions to the vendor-neutral
+  Agent Skills CLI (`npx skills add <repo-git-url> -g`) and extracted
+  machine-agnostic repository checks (frontmatter, internal citations, locale parity)
+  into `scripts/check.mjs`.
 - Mirrored all updates across `skills/task-workflow/` and
   `locales/zh/skills/task-workflow/`.
+
+### Removed
+
+- `scripts/install.mjs` - removed the machine-specific local installer and its
+  hard-coded harness/retirement assumptions from the repository.
 
 ## [1.0.0] - 2026-10-28
 

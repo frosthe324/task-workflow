@@ -11,12 +11,12 @@ closeout - all delivered as a single portable skill.
 
 ```
 skills/task-workflow/
-├── SKILL.md          # entry point: phase state machine, complexity governance, preflight
+├── SKILL.md          # entry point: phase state machine & complexity governance
 ├── references/       # phase and role detail, loaded on demand
 │   ├── roles.md               # explorer / implementer / reviewer briefs (3 review lenses)
 │   ├── prepare-phase.md
 │   ├── plan-phase.md
-│   ├── execute-phase.md
+│   ├── implement-phase.md
 │   ├── verify-phase.md
 │   ├── wrap-up.md
 │   ├── submit-phase.md
@@ -55,11 +55,10 @@ flowchart TD
     EXPLORE -->|L1 Low| AUTO_PLAN["Draft plan.md -> consistency check -> auto-finalize"]
     EXPLORE -->|L2 Medium / L3 High| HUMAN_PLAN["Draft plan.md (+ L3 risk critique) -> iterate with human until final"]
     ARCH --> HUMAN_PLAN
-    AUTO_PLAN --> PREFLIGHT["Preflight: clean tree & cut task branch"]
-    HUMAN_PLAN --> PREFLIGHT
-    PREFLIGHT --> EXECUTE["Execute: standards-aligned work + fast checks (build/test/lint/prettier)"]
-    EXECUTE --> VERIFY["Verify: checks + isolated reviewer (L1/L2: 1 reviewer, 3 lenses; L3/L4: 3 parallel lenses)"]
-    VERIFY -->|Fixable issue or gap| REWORK["Re-enter earliest phase needing revision (Execute or Plan)"]
+    AUTO_PLAN --> IMPLEMENT["Implement: entry gate (clean tree & task branch) -> standards-aligned code -> hard completion gate (format/lint/build/test)"]
+    HUMAN_PLAN --> IMPLEMENT
+    IMPLEMENT --> VERIFY["Verify: checks + isolated reviewer sharing same standards (L1/L2: 1 reviewer, 3 lenses; L3/L4: 3 parallel lenses)"]
+    VERIFY -->|Fixable issue or gap| REWORK["Re-enter earliest phase needing revision (Implement or Plan)"]
     VERIFY -->|Pass| CONFIRM{"Human confirms locally?"}
     CONFIRM -->|Needs adjustment| REWORK
     CONFIRM -->|Approved| WRAPUP["Wrap-up: experience-vs-burden triage -> lessons & ADR, CHANGELOG.md"]
@@ -70,9 +69,9 @@ flowchart TD
 | Stage | What happens | Artifact |
 |---|---|---|
 | **Prepare** | Read task context (prompt -> external tracker -> `.agent/kanban.md` fallback), align local mainline via `git pull --ff-only` (warn if dirty/diverged), and create the `WIP` board entry + task dir automatically. | `.agent/tasks/{task}/` + `journal.md` |
-| **Plan** | Clarify without guessing, explore code + standards + fast checks, score **Complexity (`L1`–`L4`)** across five SE metrics, auto-finalize `L1`, polish `L2`/`L3` with the human, or let the human steer architecture on `L4` while the coordinator drafts `plan.md` & breakdown. | `plan.md` |
-| **Execute** | Pass Preflight (task branch), implement `T1..Tn` aligned with standards & existing helpers, and run fast channels (`build`/`typecheck`, `test`, `lint`, `format`) before handing off. | code + `journal.md` |
-| **Verify** | Run fast + declared checks and independent multi-angle `reviewer` verification (`L1`/`L2`: **1 isolated reviewer covering all 3 lenses**; `L3`/`L4`: **3 parallel subagents**, one lens each - *Intent & Correctness*, *Reuse/Simplicity/Coding Standards*, *Efficiency*), fixing actionable issues in Execute before handing a clean summary + Wrap-up preview to the human. | `review.md` |
+| **Plan** | Clarify without guessing, explore code, resolve layered coding standards by touched language (project-local -> declared external/shared source -> community fallback) & fast checks, score **Complexity (`L1`–`L4`)** across five SE metrics, auto-finalize `L1`, polish `L2`/`L3` with the human, or let the human steer architecture on `L4` while the coordinator drafts `plan.md` & breakdown. | `plan.md` |
+| **Implement** | Pass the entry gate (clean tree, dedicated task branch, finalized plan; non-VCS confirm), implement `T1..Tn` aligned with the coordinator-distributed coding standards & existing helpers, and pass the hard completion gate (`format`/`prettier`, `lint`, `build`/`typecheck`, `test`) before handing off. | code + `journal.md` |
+| **Verify** | Run fast + declared checks and independent multi-angle `reviewer` verification sharing the same coding-standards list (`L1`/`L2`: **1 isolated reviewer covering all 3 lenses**; `L3`/`L4`: **3 parallel subagents**, one lens each - *Intent & Correctness*, *Reuse/Simplicity/Coding Standards*, *Efficiency*), fixing actionable issues in Implement before handing a clean summary + Wrap-up preview to the human. | `review.md` |
 | **Wrap-up** | Closeout turn right after local confirmation: distill reusable lessons into `.agent/memory/`, write approved ADRs (and optional user-profile updates), update `CHANGELOG.md`. Each candidate passes an **experience vs. burden** check first - clear keeps are proposed, clear drops are silent, borderline items surface in the Wrap-up preview as a "Borderline - human call" note inside the same confirmation turn. | memory case + ADR + `CHANGELOG.md` |
 | **Submit** | Commit verified changes + closeout docs, push and open a **Draft MR** (or hold locally), and transition `WIP`/`In Progress` -> `In Review` in `kanban.md` and the external tracker. | Draft MR + board/tracker status |
 
@@ -89,7 +88,7 @@ across five engineering dimensions:
 The coordinator is the main agent and sole human interface, delegating to modular role
 briefs (`explorer`, `implementer`, `reviewer` in `references/roles.md`):
 
-| Level | Explore | Plan gate | Execute | Verify (checks + `reviewer`) |
+| Level | Explore | Plan gate | Implement | Verify (checks + `reviewer`) |
 |---|---|---|---|---|
 | **`L1` (Low)** | Direct read (`explorer` if wider) | Auto-finalize | Coordinator or `implementer` (standards + fast checks) | Fast/declared checks + 1 isolated `reviewer` covering all 3 lenses (degraded `no independent reviewer` only for trivial docs/typos) |
 | **`L2` (Medium)** | Isolated `explorer` | Human approval | Isolated `implementer` (standards + fast checks) | Fast/declared checks + **1 isolated `reviewer` covering all 3 lenses** (Intent / Reuse & Standards / Efficiency) |
@@ -101,39 +100,58 @@ reviewer so small changes do not pay a three-context coordination cost.
 
 ## Quick start
 
+### Install the skill for agent discovery
+
+Install via the [Agent Skills CLI](https://skills.sh/) (`npx skills`), which places
+a single canonical copy under `~/.agents/skills/task-workflow/` (or `.agents/skills/`
+per project) and links it to your selected agent harnesses (Claude Code, Codex,
+OpenCode, Kilo Code, pi, etc.):
+
+```bash
+# Install globally from the repository Git URL (HTTPS or SSH)
+npx skills add <repo-git-url> -g
+
+# Or install from a local clone
+npx skills add ./path/to/task-workflow -g
+
+# Optional: target specific harnesses, or copy instead of symlink (e.g. Windows without Developer Mode)
+npx skills add <repo-git-url> -g -a claude-code codex opencode kilo pi
+npx skills add <repo-git-url> -g --copy
+
+# Update or remove later
+npx skills update task-workflow -g
+npx skills remove task-workflow -g
+```
+
+**Keep one authoritative install.** Memory maintenance, the user profile, handoff
+notes, and wrap-up live under `references/` inside `task-workflow`; do not install
+them as separate skills, and avoid manual duplicate copies across multiple harness
+skill directories.
+
 ### Adopt in a new project
 
 ```bash
-cp skills/task-workflow/assets/* .agent/
+mkdir -p .agent
+cp ~/.agents/skills/task-workflow/assets/* .agent/   # or from skills/task-workflow/assets/ in this repo
 # Edit .agent/AGENTS.md - fill in project name, task source, baseline branch, coding standards, checks, and conventions
 ```
 
-### Install the skill for agent discovery
+### Validate this repository (maintainers)
 
 ```bash
-node scripts/install.mjs --dry-run   # show what would happen
-node scripts/install.mjs             # install or refresh, and retire superseded copies
-node scripts/install.mjs --check     # verify: one copy, no drift
+node scripts/check.mjs   # verifies SKILL.md frontmatter, internal citations, and locale parity
 ```
-
-The single install path is `~/.agents/skills/task-workflow/`. It is the
-vendor-neutral Agent Skills location, so agents across tools discover it consistently.
-
-**Install it once, from one path.** `--check` fails if a duplicate copy or broken
-internal reference exists. Memory maintenance, the user profile, handoff notes, and
-wrap-up live under `references/` inside `task-workflow`; do not install them as
-separate skills.
 
 ## Dependencies
 
 | Tool or skill | Used for | When needed |
 |---|---|---|
 | `git` | Workspace status, mainline alignment (`git pull --ff-only`), task branches, commit, push. | Git projects only. |
-| Project build/test/lint/format tools | Fast local channels (`build`, `typecheck`, `test`, `lint`, `prettier`) in Execute and Verify. | When configured in the target repo. |
+| Project build/test/lint/format tools | Fast local channels (`build`, `typecheck`, `test`, `lint`, `prettier`) in Implement and Verify. | When configured in the target repo. |
 | `glab` / `gh` / host PR tools | Open Draft merge/pull requests. | Remote MR publication only (Track B). |
 | External tracker MCP / CLI | Read task background; transition `In Progress -> In Review`. | Optional; falls back to `.agent/kanban.md`. |
 | `ls`, `grep`, `rg` | Search code, standards, and archive references. | Shell examples; equivalent host tools work. |
-| `node` (Node.js) | Run `scripts/install.mjs`. | Installer only, not needed at skill runtime. |
+| `node` (Node.js) | Run `npx skills` (install/update) and `scripts/check.mjs` (repo self-check). | Install & repo maintenance only, not needed at skill runtime. |
 | `grill-me`, `grilling` | Interactive clarification, in that preference order. | Optional; falls back to built-in clarification rounds. |
 | `caveman` | Concise prose for internal task and memory records. | Optional; falls back to project style. |
 

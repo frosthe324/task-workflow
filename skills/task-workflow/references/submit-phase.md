@@ -86,6 +86,6 @@ repository with no remote MR workflow):
   (`pending` stays `pending`, never claimed green prematurely). Timebox any check rather
   than blocking indefinitely.
 - **MR review feedback later**: resuming an `In Review` task re-enters the earliest phase
-  the comments require (`Execute` for code fixes, `Plan` for requirement/criteria
+  the comments require (`Implement` for code fixes, `Plan` for requirement/criteria
   changes), runs delta `Verify` -> human local confirmation -> delta `Wrap-up` (updating
   memory/ADR/CHANGELOG only if affected) -> `Submit` push to update the Draft MR.

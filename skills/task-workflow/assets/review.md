@@ -31,4 +31,4 @@ Revision: {candidate SHA | exact working diff}
 
 ## Verdict
 
-{pass / fail} - {on pass: hand review summary + wrap-up preview to human for local confirmation; on fail: return to Execute or Plan}
+{pass / fail} - {on pass: hand review summary + wrap-up preview to human for local confirmation; on fail: return to Implement or Plan}

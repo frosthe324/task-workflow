@@ -8,14 +8,14 @@ Prepare 不是 `journal.md` 中的持久化阶段 - 一旦任务目录在 Prepar
 
 ## 顺序
 
-1. **项目上下文。** 读取 `.agent/AGENTS.md`（目录结构、用户档案路径、可选的外部任务源与基线分支声明、ADR/Changelog 约定、项目检查、覆盖项），再读 `.agent/kanban.md`、声明的用户档案（如已配置）与 `.agent/memory/MEMORY.md`。未声明用户档案或占位符未填：干净跳过，并在 `journal.md` 建好后记下这次跳过。绝不猜路径，也绝不隐式创建档案。
+1. **项目上下文。** 读取 `.agent/AGENTS.md`（目录结构、用户档案路径、可选的外部任务源、基线分支与编码规范源声明、ADR/Changelog 约定、项目检查、覆盖项），再读 `.agent/kanban.md`、声明的用户档案（如已配置）与 `.agent/memory/MEMORY.md`。将已声明的编码规范路径或外部/共享源记为轻量索引即可（先不把规范全文加载进 coordinator 上下文 - Plan 会按任务实际涉及的语言解析具体规范）。未声明用户档案或占位符未填：干净跳过，并在 `journal.md` 建好后记下这次跳过。绝不猜路径，也绝不隐式创建档案。
 2. **任务 intake（外部数据源 -> 本地回退）。** 按下方优先级链提取背景、需求与验收标准。
 3. **Git 基线对齐。** 检查本地工作区并对齐到基线分支最新提交（工作区脏或已分叉时停下并向人类预警 - 见「基线」）。
 4. **被动归档清扫（日常维护）。** 在已对齐的主干分支上读 `.agent/kanban.md` 时，若某个 `In Review` 任务的提交/分支已合入主干（`git merge-base --is-ancestor`），把它的目录移入 `.agent/tasks/completed/`，看板行从 `In Review -> Completed`（见 `references/wrap-up.md` 的 Post-Review Archive）。
 5. **自主建看板与任务目录。** 当人类说"开始做 X 任务"（或等价指令）时，操作 `.agent/` 无需再单独讨要授权：
    - 更新 `.agent/kanban.md`：把匹配的 `Backlog` 条目移入 `WIP`；若任务来自外部数据源或直接指令，则新增一条 `WIP`。
    - 用 `assets/plan.md` 与 `assets/journal.md` 创建 `.agent/tasks/{task-id title}/`（无外部 ID 时用 `{yyyy-MM-dd title}`）。
-   - 把 intake 摘要、来源链接/ID、开放缺口与已对齐的基线 SHA 写入 `journal.md` 的 `## Findings`。
+   - 把 intake 摘要、来源链接/ID、开放缺口、已对齐的基线 SHA 以及已声明的编码规范索引写入 `journal.md` 的 `## Findings`。
 6. 进入 **Plan**（`references/plan-phase.md`）。
 
 ## Intake：任务源优先级
@@ -59,5 +59,5 @@ Prepare 不是 `journal.md` 中的持久化阶段 - 一旦任务目录在 Prepar
      至此人类与 agent 位于完全相同的最新 `<base-branch>` 提交上。
    - **工作区脏、存在未推送本地提交，或本地 `<base-branch>` 已分叉/落后**：**绝不静默 stash、丢弃、reset 或强制切分支。** 停下并清楚预警人类，说明检测到的具体情况（未提交的本地改动、当前分支上的未推送提交，或本地 `<base-branch>` 与远端分叉/落后），请人类清理（提交/stash/丢弃或同步）以便双方读同一份本地代码 - **或**显式选择当前检出作为 `local-only` / 叠栈基线。
 4. **记录溯源。** 在 `journal.md` 的 `## Findings` 中记录 `<remote>/<base-branch>`、确切提交 SHA、对齐模式（`synced` 或人类确认的 `local-only`）与观测时间。
-5. **非 Git。** 记录 VCS 状态代替 Git SHA；Preflight 仍会在改动代码前确认。
-6. **任务分支时机。** Plan 期间保持在已对齐的基线分支上（只读），或在 **Preflight** 时、紧接 Execute 之前创建任务分支（`SKILL.md`），使人类与 agent 在整个规划期检视同一份基线代码。
+5. **非 Git。** 记录 VCS 状态代替 Git SHA；**Implement** 入口闸门（`references/implement-phase.md`）仍会在改动代码前与人类确认。
+6. **任务分支时机。** Plan 期间保持在已对齐的基线分支上（只读），随后在进入 **Implement** 入口闸门（`references/implement-phase.md`）时创建或签出独立任务分支，使人类与 agent 在整个规划期检视同一份基线代码。
