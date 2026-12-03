@@ -100,28 +100,47 @@ reviewer so small changes do not pay a three-context coordination cost.
 
 ## Quick start
 
+### Install the skill for agent discovery
+
+Install via the [Agent Skills CLI](https://skills.sh/) (`npx skills`), which places
+a single canonical copy under `~/.agents/skills/task-workflow/` (or `.agents/skills/`
+per project) and links it to your selected agent harnesses (Claude Code, Codex,
+OpenCode, Kilo Code, pi, etc.):
+
+```bash
+# Install globally from the repository Git URL (HTTPS or SSH)
+npx skills add <repo-git-url> -g
+
+# Or install from a local clone
+npx skills add ./path/to/task-workflow -g
+
+# Optional: target specific harnesses, or copy instead of symlink (e.g. Windows without Developer Mode)
+npx skills add <repo-git-url> -g -a claude-code codex opencode kilo pi
+npx skills add <repo-git-url> -g --copy
+
+# Update or remove later
+npx skills update task-workflow -g
+npx skills remove task-workflow -g
+```
+
+**Keep one authoritative install.** Memory maintenance, the user profile, handoff
+notes, and wrap-up live under `references/` inside `task-workflow`; do not install
+them as separate skills, and avoid manual duplicate copies across multiple harness
+skill directories.
+
 ### Adopt in a new project
 
 ```bash
-cp skills/task-workflow/assets/* .agent/
+mkdir -p .agent
+cp ~/.agents/skills/task-workflow/assets/* .agent/   # or from skills/task-workflow/assets/ in this repo
 # Edit .agent/AGENTS.md - fill in project name, task source, baseline branch, coding standards, checks, and conventions
 ```
 
-### Install the skill for agent discovery
+### Validate this repository (maintainers)
 
 ```bash
-node scripts/install.mjs --dry-run   # show what would happen
-node scripts/install.mjs             # install or refresh, and retire superseded copies
-node scripts/install.mjs --check     # verify: one copy, no drift
+node scripts/check.mjs   # verifies SKILL.md frontmatter, internal citations, and locale parity
 ```
-
-The single install path is `~/.agents/skills/task-workflow/`. It is the
-vendor-neutral Agent Skills location, so agents across tools discover it consistently.
-
-**Install it once, from one path.** `--check` fails if a duplicate copy or broken
-internal reference exists. Memory maintenance, the user profile, handoff notes, and
-wrap-up live under `references/` inside `task-workflow`; do not install them as
-separate skills.
 
 ## Dependencies
 
@@ -132,7 +151,7 @@ separate skills.
 | `glab` / `gh` / host PR tools | Open Draft merge/pull requests. | Remote MR publication only (Track B). |
 | External tracker MCP / CLI | Read task background; transition `In Progress -> In Review`. | Optional; falls back to `.agent/kanban.md`. |
 | `ls`, `grep`, `rg` | Search code, standards, and archive references. | Shell examples; equivalent host tools work. |
-| `node` (Node.js) | Run `scripts/install.mjs`. | Installer only, not needed at skill runtime. |
+| `node` (Node.js) | Run `npx skills` (install/update) and `scripts/check.mjs` (repo self-check). | Install & repo maintenance only, not needed at skill runtime. |
 | `grill-me`, `grilling` | Interactive clarification, in that preference order. | Optional; falls back to built-in clarification rounds. |
 | `caveman` | Concise prose for internal task and memory records. | Optional; falls back to project style. |
 
