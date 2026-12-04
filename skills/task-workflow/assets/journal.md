@@ -13,7 +13,8 @@
 
 ## Decisions
 
-<!-- Complexity assessment rationale, settled clarifications, and architectural trade-offs, chronological. -->
+<!-- Initial complexity assessment rationale, any complexity re-rating (escalation/de-escalation),
+     settled clarifications, and architectural trade-offs, chronological. -->
 - {yyyy-MM-dd} {decision} - {reason}
 
 ## Findings
@@ -32,10 +33,13 @@
 <!-- Append-only, one block per round. Prose follows the writing style in SKILL.md.
      One point per item: conclusion first, then reason or evidence. Cite task IDs (T1)
      and acceptance numbers instead of restating the plan or replaying dialogue. Keep
-     exact commands, decisive outputs, test evidence, and pending items; omit full dumps. -->
-### {yyyy-MM-dd} Round {N}
+     exact commands, decisive outputs, test evidence, and pending items; omit full dumps.
+     Record Re-entry and Dispatched accurately so Verify can render assets/task-summary.md. -->
+### {yyyy-MM-dd} Round {N} — {Plan | Implement | Verify}
 
-{what was done this round; tests run and their results; divergence from the plan}
+- Re-entry: {none | from <phase> — <reason>}
+- Dispatched: {none | <role> x<count> (model: <known model or host-default>)[, degraded]}
+- Summary: {what was done this round; tests run and their results; divergence from the plan}
 
 ## handoff notes
 

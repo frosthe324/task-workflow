@@ -40,10 +40,22 @@ explicit opt-in for these records, which `caveman` otherwise leaves in normal pr
 
 ## Entry
 
-Read the project's `.agent/AGENTS.md` first: it declares the user-profile location,
-external task sources, baseline branch, ADR/changelog locations, project checks, and
-default-policy deviations (see Project overrides). Relative paths resolve from the repo
-root; `~` per the host's home convention.
+No project setup file is required. Check optional project instruction files if present
+(`AGENTS.md`, `CLAUDE.md`, `.agent/AGENTS.md`, or `.claude/CLAUDE.md` - skip cleanly
+when absent) for project constraints, custom checks, external coding-standard sources,
+or `## Overrides of task-workflow`. Relative paths resolve from the repo root; `~` per
+the host's home convention.
+
+**Defaults (inferred at runtime unless overridden):**
+
+| Setting | Default |
+|---|---|
+| Task source | Direct prompt -> **Jira** (when configured / ticket ID given) -> `.agent/kanban.md` |
+| Baseline branch | Repository default mainline (`origin/HEAD`, `origin/main` / `origin/master`) |
+| Coding standards | Layered discovery by touched language (repo docs/configs -> declared external/host skill -> community fallback) |
+| Verification checks | Inferred from repo manifests/configs/CI (`format`, `lint`, `build`/`typecheck`, `test`) + any declared checks |
+| Knowledge & changelog | `.agent/memory/` (git tracking is the user's choice), `docs/adr/` (or `.agent/adr/`), `CHANGELOG.md` if maintained |
+| User profile | Path declared in user's global `AGENTS.md`/`CLAUDE.md` (skip cleanly if undeclared; never guess or create implicitly) |
 
 **Prepare** (`references/prepare-phase.md`) is the entry contract for a new task:
 intake by priority chain (direct prompt -> declared external source -> `.agent/kanban.md`
@@ -100,7 +112,7 @@ determinism, verification oracle readiness; rubric: `references/plan-phase.md`):
 | **`L1` (Low)** | Coordinator reads directly | **Auto-finalize** after consistency check (no extra pause) | Coordinator or isolated `implementer` | 1 isolated `reviewer`, all 3 lenses (A + B + C) |
 | **`L2` (Medium)** | Isolated `explorer` | **Human review & approval** (multi-round if needed) | Isolated `implementer` | 1 isolated `reviewer`, all 3 lenses (A + B + C) |
 | **`L3` (High)** | Isolated `explorer` + spec/risk critique | **Multi-round human refinement & approval** | Isolated `implementer`, wave-sharded | **3 parallel isolated `reviewer`s**, one lens each |
-| **`L4` (Extreme)** | Isolated `explorer`, boundaries & options | **Human decides architecture & steers direction; coordinator drafts `plan.md` & task breakdown** for approval | Isolated `implementer` per breakdown | **3 parallel isolated `reviewer`s**, one lens each |
+| **`L4` (Extreme)** | Isolated `explorer`, boundaries & triggers | **Stop & hand back to human**: abandon, reduce complexity (re-rate to `L1`–`L3`), or split into `L1`–`L3` sub-tasks | — *(does not enter Implement directly)* | — *(only after reducing/splitting to `L1`–`L3`)* |
 
 **Isolate into a fresh context** for *independence* (a reviewer never shares the
 implementer's reasoning), *context hygiene & focus* (`L2`+ implementation, codebase
@@ -142,9 +154,10 @@ Findings, test evidence, and the MR link land here - no other side files.
 
 ## Artifacts and references
 
-Templates live in `assets/` (`AGENTS.md`, `kanban.md`, `plan.md`, `journal.md`,
-`review.md`, `MEMORY.md`, `completed-index.md`) - copy into the task directory, never
-edit in place.
+Templates live in `assets/` (`kanban.md`, `plan.md`, `journal.md`, `review.md`,
+`MEMORY.md`, `completed-index.md` - initialized into `.agent/` on demand; plus
+`task-summary.md` - terminal-only confirmation brief template, never written into the
+task directory). Never edit templates in place.
 
 References live in `references/`, read only when needed:
 
@@ -158,14 +171,14 @@ References live in `references/`, read only when needed:
 | `references/submit-phase.md` | commit, Draft MR, tracker status |
 | `references/roles.md` | filling the explorer, implementer, or reviewer role |
 | `references/knowledge.md` | writing or retrieving project memory |
-| `references/user-profile.md` | updating the user profile (path in `.agent/AGENTS.md`) |
+| `references/user-profile.md` | updating the user profile (path in user global `AGENTS.md`/`CLAUDE.md`) |
 | `references/handoff-notes.md` | session ends with the task unfinished |
 
 ## Project overrides
 
-Ordinary project declarations live in `.agent/AGENTS.md` (user-profile path, task
-sources, baseline branch, ADR directory, `CHANGELOG.md` convention, checks, memory
-storage). Deviations belong under the exact heading `## Overrides of task-workflow`:
+Optional project declarations and overrides may live in `AGENTS.md`, `CLAUDE.md`,
+`.agent/AGENTS.md`, or `.claude/CLAUDE.md` (omit if defaults suffice). Policy
+deviations belong under the exact heading `## Overrides of task-workflow`:
 
 - project-memory admission thresholds (`references/knowledge.md`) - never user-profile
   rules (`references/user-profile.md`);
@@ -174,10 +187,11 @@ storage). Deviations belong under the exact heading `## Overrides of task-workfl
 - stricter task-entry or publication defaults.
 
 Protected invariants overrides cannot silently bypass: zero-guessing on ambiguous
-requirements, `L2`/`L3` human plan approval, `L4` human architectural sign-off, the
-Implement entry gate (clean tree, dedicated task branch, finalized plan; non-VCS
-confirmation), the `implementer` completion gate on configured checks, human local
-confirmation before Wrap-up/Submit, role write contracts in `references/roles.md`,
+requirements, `L2`/`L3` human plan approval, the `L4` escalation gate (hand back to
+human to abandon, reduce to `L1`–`L3`, or split - never enter Implement directly as
+`L4`), the Implement entry gate (clean tree, dedicated task branch, finalized plan;
+non-VCS confirmation), the `implementer` completion gate on configured checks, human
+local confirmation before Wrap-up/Submit, role write contracts in `references/roles.md`,
 honest degraded and `untested` labels, and the host's permission model. An override
 that conflicts with a protected rule is unresolved: ask the human.
 

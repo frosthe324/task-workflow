@@ -36,8 +36,8 @@ git status --short && git diff --stat
 | `journal.md` 中的观察记录 | 目标落点 | 规则 |
 |---|---|---|
 | 可跨任务复用的避坑经验、关键权衡、排障判据 | `.agent/memory/` 案例 + `MEMORY.md` 索引 | 遵循 `references/knowledge.md`：三个月首步动作检验、与 `MEMORY.md` 查重、单次观察抑制、双向链接自检 |
-| 持久性架构决策或设计取舍 | 项目内 ADR（如 `.agent/AGENTS.md` 声明的 `docs/adr/`，本地跟踪时可用 `.agent/adr/`） | 仅在确实发生架构级决策、且人类已认可该候选（Verify 预览中或此处）时写入 |
-| 与用户相关但与项目无关的偏好 | `.agent/AGENTS.md` 声明路径上的用户档案 | 遵循 `references/user-profile.md`；未声明或仍为占位符时干净跳过 |
+| 持久性架构决策或设计取舍 | 项目内 ADR（如 `docs/adr/`，本地跟踪时可用 `.agent/adr/`） | 仅在确实发生架构级决策、且人类已认可该候选（Verify 预览中或此处）时写入 |
+| 与用户相关但与项目无关的偏好 | 用户全局 `AGENTS.md`/`CLAUDE.md` 声明路径上的用户档案 | 遵循 `references/user-profile.md`；未声明或仍为占位符时干净跳过 |
 | 仅对本次任务有效的临时背景或弯路 | 保留在 `journal.md` | 不外提 |
 | 文件清单、常规代码结构、Git 历史 | 不写 | 仓库本身已记录 |
 
@@ -51,7 +51,7 @@ git status --short && git diff --stat
 
 ### 3. 撰写 / 更新 `CHANGELOG.md`（适用时）
 
-若项目维护 `CHANGELOG.md`（或 `.agent/AGENTS.md` / 人类要求），且本次任务带来尚未记录的显著变更，按仓库既有 changelog 风格，在 `[Unreleased]`（或项目对应章节/格式）下补充简明条目。
+若项目维护 `CHANGELOG.md`（或项目指令 / 人类要求），且本次任务带来尚未记录的显著变更，按仓库既有 changelog 风格，在 `[Unreleased]`（或项目对应章节/格式）下补充简明条目。
 
 ### 4. 紧接移交 Submit（`references/submit-phase.md`）
 

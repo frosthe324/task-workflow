@@ -49,8 +49,8 @@ homes only (do **not** write to external wikis, Confluence, or external knowledg
 | Observation in `journal.md` | Target home | Rule |
 |---|---|---|
 | Reusable cross-task pitfalls, trade-offs, debugging judgments | `.agent/memory/` case + `MEMORY.md` index | Per `references/knowledge.md`: 3-month first-action test, dedup against `MEMORY.md`, single-instance suppression, bidirectional link self-check |
-| Durable architectural decision or design trade-off | Project-local ADR (e.g. `docs/adr/` as declared in `.agent/AGENTS.md`, or `.agent/adr/` if tracked locally) | Only when a genuine architectural decision occurred and the human approved the candidate (Verify preview or here) |
-| User-specific, project-agnostic preferences | User profile at the path declared in `.agent/AGENTS.md` | Per `references/user-profile.md`; skip cleanly if undeclared or placeholder |
+| Durable architectural decision or design trade-off | Project-local ADR (e.g. `docs/adr/`, or `.agent/adr/` if tracked locally) | Only when a genuine architectural decision occurred and the human approved the candidate (Verify preview or here) |
+| User-specific, project-agnostic preferences | User profile at the path declared in user global `AGENTS.md`/`CLAUDE.md` | Per `references/user-profile.md`; skip cleanly if undeclared or placeholder |
 | Task-only temporary context or detours | Keep in `journal.md` | No promotion |
 | File lists, routine code structure, git history | Nowhere | The repository already records it |
 
@@ -74,7 +74,7 @@ one of three tiers:
 
 ### 3. Update `CHANGELOG.md` (when applicable)
 
-When the project maintains `CHANGELOG.md` (or `.agent/AGENTS.md` / the human asks) and this
+When the project maintains `CHANGELOG.md` (or project instructions / the human asks) and this
 task brings a notable change not yet recorded, add a concise entry under `[Unreleased]`
 (or the project's heading/format) following the repository's existing changelog style.
 

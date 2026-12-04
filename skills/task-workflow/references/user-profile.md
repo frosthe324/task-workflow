@@ -1,12 +1,12 @@
 # User Profile
 
 > Absorbed from the former `user-profile` skill. Cross-references were repointed at
-> this skill's files. The fixed machine-wide location has since been replaced by a
-> project declaration, so this reference no longer assumes one path or one shared file.
+> this skill's files. This reference does not hardcode a path; the user declares the
+> location in their global `AGENTS.md`/`CLAUDE.md` (or optionally overrides it per project).
 
-The user profile lives in one configured file whose path the project declares in its
-`.agent/AGENTS.md`. It records only content **related to the user but
-project-agnostic**.
+The user profile lives in one configured file whose path is declared in the user's
+global `AGENTS.md`/`CLAUDE.md` (or an optional project instruction file). It records
+only content **related to the user but project-agnostic**.
 
 ## Why a single file
 
@@ -16,10 +16,9 @@ both hoarding and drift. Project memory handles project judgments; the profile k
 the user-level part once, and an agent reads one file instead of reconstructing
 preferences per project.
 
-Where that file lives and whether it is shared are independent choices the project
-makes: inside or outside the repository, shared across projects or not. This skill fixes
-neither. Relative paths resolve from the repository root; `~` follows the host's
-home-directory convention.
+Where that file lives and whether it is shared across projects are the user's own
+choices. This skill fixes neither. Relative paths resolve from the repository root;
+`~` follows the host's home-directory convention.
 
 No declared path, or an unfilled placeholder: skip the profile and, once the task
 records exist, note the skip in the journal. **Never create a profile implicitly, and
@@ -85,17 +84,16 @@ appears - same root as the memory case "single-instance suppression".
 
 ## When to read
 
-The project `.agent/AGENTS.md` template carries the declaration: an agent reads the
-declared profile before starting a task or when entering a project. This reference
-only governs writing; reading is a convention behavior, not repeated here.
+The user's global `AGENTS.md`/`CLAUDE.md` carries the optional path declaration: an
+agent reads the declared profile before starting a task. This reference only governs
+writing; reading is a convention behavior, not repeated here.
 
 ---
 
 ## Related files
 
 - [`wrap-up.md`](wrap-up.md) - delegates here at task close to update the profile.
-- the user profile file itself, at the location `.agent/AGENTS.md` declares - only a
-  configured file, no built-in default.
+- the user profile file itself, at the location declared in user global
+  `AGENTS.md`/`CLAUDE.md` - only a configured file, no built-in default.
 - [`knowledge.md`](knowledge.md) - project judgments go there; division of labor with
   this profile.
-- `assets/AGENTS.md` - project template containing the declaration to read the profile.

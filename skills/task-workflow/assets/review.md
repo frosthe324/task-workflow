@@ -2,7 +2,7 @@
 
 > Produced by the verify phase (`references/verify-phase.md`). Artifact: `review.md`.
 > Dispatched as 1 isolated `reviewer` covering Lenses A+B+C on `L1`/`L2`, or as
-> 3 parallel isolated `reviewer` subagents (one lens each) on `L3`/`L4`.
+> 3 parallel isolated `reviewer` subagents (one lens each) on `L3`.
 
 <!-- Exact candidate SHA, or exact working diff summary when uncommitted. -->
 Revision: {candidate SHA | exact working diff}

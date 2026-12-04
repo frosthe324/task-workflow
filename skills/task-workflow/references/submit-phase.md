@@ -21,7 +21,7 @@ Before staging or committing, confirm all four invariants:
    human explicitly requested direct trunk commits).
 4. **Clean staging scope** - stage only this task's files: verified source and test
    changes; `CHANGELOG.md` and approved in-repo ADRs from Wrap-up; `.agent/` files *only*
-   per the repository's tracking policy in `.agent/AGENTS.md` / `.gitignore` (never
+   per the repository's `.gitignore` and user's tracking choice (never
    force-add gitignored `.agent/` scratch files, never sweep unrelated untracked files
    into the commit).
 
@@ -48,7 +48,7 @@ Then follow **Track B** (default when the human approved full wrap-up/MR deliver
    - **Always Draft by default** unless the human explicitly asked for a ready MR. Never
      mark an MR ready, approve it, or merge it yourself. If the host/client does not
      support draft MRs, ask the human before opening a non-draft MR.
-   - **Overview body**: Goal, Complexity (`L1`–`L4`), change summary, verification
+   - **Overview body**: Goal, Complexity (`L1`–`L3`), change summary, verification
      evidence (engineering checks + acceptance results), and links/IDs to the source
      ticket and any new ADR.
 4. **Record in `journal.md` first.** Set `## Status` to `Phase: In Review`, record the

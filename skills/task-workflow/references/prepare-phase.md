@@ -12,15 +12,16 @@ resume path in `SKILL.md` - never restart intake or overwrite branch state on re
 
 ## Order
 
-1. **Project context.** Read `.agent/AGENTS.md` (directory structure, user-profile path,
-   optional external task-source, baseline-branch, and coding-standards source
-   declarations, ADR/changelog conventions, checks, overrides), then `.agent/kanban.md`,
-   the declared user profile (if configured), and `.agent/memory/MEMORY.md`. Note any
-   declared coding-standards paths or external/shared sources as a lightweight index
-   only (do not load full style docs into coordinator context yet - Plan resolves exact
-   standards by touched language). Undeclared user profile or unfilled placeholder:
-   skip cleanly and note the skip in `journal.md` once created. Never guess a path or
-   create a profile implicitly.
+1. **Project context.** Read any present project instruction file (`AGENTS.md`,
+   `CLAUDE.md`, `.agent/AGENTS.md`, or `.claude/CLAUDE.md` - skip cleanly if none) for
+   project constraints, custom checks, coding-standards sources, or overrides. Read
+   `.agent/kanban.md` (if present; create on demand from `assets/kanban.md`), the user
+   profile declared in the user's global `AGENTS.md`/`CLAUDE.md` (if configured), and
+   `.agent/memory/MEMORY.md` (if present). Note any declared coding-standards paths or
+   external/shared sources as a lightweight index only (do not load full style docs into
+   coordinator context yet - Plan resolves exact standards by touched language).
+   Undeclared user profile or unfilled placeholder: skip cleanly and note the skip in
+   `journal.md` once created. Never guess a path or create a profile implicitly.
 2. **Task intake (external source -> local fallback).** Extract background,
    requirements, and acceptance criteria following the priority chain below.
 3. **Git baseline alignment.** Check the local workspace and align to the latest commit
@@ -46,11 +47,11 @@ Retrieve task context in this order:
 
 1. **Direct human input.** Requirements or context pasted into the prompt are primary
    input (still supplement from a named ticket ID if one is referenced).
-2. **External project / task data sources** - issue trackers and collaborative work docs
-   (Jira, Feishu/Lark tasks or docs, Linear, GitHub/GitLab Issues):
-   - Use the source(s) declared in `.agent/AGENTS.md`, or match the identifier/URL the
-     human supplied with the read capabilities the host already provides (MCP tools,
-     CLI such as `gh`/`glab`/`acli`, configured API readers).
+2. **External project / task data sources** - default **Jira** (or another tracker
+   declared in project instructions / matched by identifier or URL, such as GitHub or
+   GitLab Issues):
+   - Use Jira (or any project-declared source) via the read capabilities the host
+     already provides (MCP tools, CLI such as `acli`/`gh`/`glab`, configured API readers).
    - Fetch title, description, linked context, acceptance criteria, and status in
      minimal reads. No bundled connector is required by this skill.
    - **Bounded fallback**: if the primary reader errors or returns something unreadable
@@ -78,8 +79,8 @@ Reading remote refs while the human inspects a stale local checkout creates sile
 human-agent drift during Plan and Clarify. Prepare therefore aligns the local checkout
 to the latest mainline baseline whenever safe, and warns explicitly whenever it cannot:
 
-1. **Target base branch.** Use the base remote and branch declared in
-   `.agent/AGENTS.md`; if undeclared, resolve the repository's default mainline branch
+1. **Target base branch.** Use the base remote and branch declared in project
+   instructions (if any); otherwise resolve the repository's default mainline branch
    (`origin/HEAD`, or `master` / `main` when unambiguous in `git branch -r`). Ask the
    human only when multiple candidate base branches exist and none is clearly mainline.
 2. **Inspect workspace & fetch.** Run:

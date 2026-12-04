@@ -9,7 +9,7 @@
 1. **验证依然成立** - 没有任何生产或测试文件偏离 Verify 通过时的状态（或偏离 Wrap-up 开始时增量 Verify 的状态）。自 `review.md` 以来只应新增 Wrap-up 收尾文件（`CHANGELOG.md`、获批的项目内 ADR，以及适用时纳入 git 跟踪的 `.agent/memory/`）。
 2. **无阻塞缺口** - `review.md` 为 `Verdict: pass`，全部 `required` 工程检查通过，`## Pending verification / decisions` 中没有未解决的阻塞项。
 3. **分支正确** - 当前分支就是任务分支（不是 `master`/`main`，除非人类显式要求直接提交主干）。
-4. **暂存范围干净** - 只暂存本任务的文件：已验证的源码与测试改动；Wrap-up 产生的 `CHANGELOG.md` 与获批的项目内 ADR；`.agent/` 文件*仅*按 `.agent/AGENTS.md` / `.gitignore` 中的仓库跟踪策略处理（绝不 `git add -f` 被忽略的 `.agent/` 过程文件，绝不把无关的未跟踪文件扫进提交）。
+4. **暂存范围干净** - 只暂存本任务的文件：已验证的源码与测试改动；Wrap-up 产生的 `CHANGELOG.md` 与获批的项目内 ADR；`.agent/` 文件*仅*按仓库的 `.gitignore` 与用户的跟踪选择处理（绝不 `git add -f` 被忽略的 `.agent/` 过程文件，绝不把无关的未跟踪文件扫进提交）。
 
 ## 在任务分支提交
 
@@ -25,7 +25,7 @@
 2. **推送任务分支**到目标远端（`git push -u <remote> <task-branch>`）。
 3. **创建 Draft Merge Request / Pull Request**，目标为基线分支（宿主 PR/MR 工具、`glab mr create --draft`、`gh pr create --draft` 或等价方式）：
    - **默认一律 Draft**，除非人类显式要求现成 MR。绝不自行把 MR 置为 ready、批准或合并。若宿主/客户端不支持 draft MR，创建非 draft MR 前先询问人类。
-   - **概述正文**：目标、复杂度（`L1`–`L4`）、改动摘要、验证证据（工程检查 + 验收结果），以及来源单据与新增 ADR 的链接/ID。
+   - **概述正文**：目标、复杂度（`L1`–`L3`）、改动摘要、验证证据（工程检查 + 验收结果），以及来源单据与新增 ADR 的链接/ID。
 4. **先写 `journal.md`。** 把 `## Status` 置为 `Phase: In Review`，记录 Draft MR URL 与已发布提交 SHA（后续收到 MR 评审意见时这就是续做锚点）。
 5. **流转任务状态（`In Progress` / `WIP` -> `In Review`）：**
    - **本地看板（`.agent/kanban.md`）**：把条目从 `WIP` 移入 `In Review` 并附 Draft MR 链接（`- [ ] {task-id} {title} — MR: {url}`）。

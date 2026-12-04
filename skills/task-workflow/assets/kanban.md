@@ -1,6 +1,6 @@
 # Project Kanban
 
-> Co-maintained by human and AI agent. External trackers (Jira / Feishu / Linear / etc.)
+> Co-maintained by human and AI agent. External trackers (default: Jira)
 > take priority when configured; this board is the automatic local fallback and mirror.
 > Agent: starting a task adds/moves it to `WIP` automatically; `WIP -> In Review` at
 > Wrap-up/Submit (with Draft MR URL); `In Review -> Completed` once merged (or directly

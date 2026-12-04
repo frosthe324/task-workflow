@@ -13,7 +13,7 @@
 
 ## Decisions
 
-<!-- 复杂度评估依据、澄清敲定的决策与架构取舍，按时间顺序记录。 -->
+<!-- 初始复杂度评估依据、后续复杂度升/降级记录、澄清敲定的决策与架构取舍，按时间顺序记录。 -->
 - {yyyy-MM-dd} {决策} - {理由}
 
 ## Findings
@@ -31,10 +31,13 @@
 
 <!-- 只追加，每轮一块。描述性文本遵循 SKILL.md 的文风规则。
      一条一点：结论在前，理由或证据在后。引用任务 ID（T1）与验收编号，
-     不重复抄录计划或重放对话。保留确切命令、关键结果、测试证据与待办项；省略大段日志倾倒。 -->
-### {yyyy-MM-dd} 第 {N} 轮
+     不重复抄录计划或重放对话。保留确切命令、关键结果、测试证据与待办项；省略大段日志倾倒。
+     如实记录 Re-entry 与 Dispatched，供 Verify 汇总输出 assets/task-summary.md。 -->
+### {yyyy-MM-dd} 第 {N} 轮 — {Plan | Implement | Verify}
 
-{本轮做了什么；运行的测试及其结果；与计划的偏离}
+- Re-entry: {none | from <阶段> — <原因>}
+- Dispatched: {none | <role> x<次数> (model: <已知模型或 host-default>)[, degraded]}
+- Summary: {本轮做了什么；运行的测试及其结果；与计划的偏离}
 
 ## handoff notes
 

@@ -22,7 +22,7 @@ and is **not** degraded.
 
 **Purpose.** Gather the codebase context, coding conventions, and verification commands
 a plan needs so complexity assessment and task planning rest on actual repository
-facts. The same read-only brief also scopes the **`L3`/`L4` spec & risk critique**
+facts. The same read-only brief also scopes the **`L3` spec & risk critique**
 (`references/plan-phase.md`).
 
 **Write scope.** None. Read-only. Output is returned to the coordinator, who files it
@@ -36,8 +36,9 @@ acceptance steps.
 - Locate touched files, symbols, call sites (fan-in / fan-out), reusable utilities, and
   existing tests.
 - Resolve **coding standards by touched language** using the 3-layer priority in
-  `references/plan-phase.md`: (1) project-local (`.agent/AGENTS.md`, `AGENTS.md`,
-  `CONTRIBUTING.md`, `docs/` style guides, linter/formatter/compiler configs, local
+  `references/plan-phase.md`: (1) project-local (`AGENTS.md`, `CLAUDE.md`,
+  `.agent/AGENTS.md`, `.claude/CLAUDE.md`, `CONTRIBUTING.md`, `docs/` style guides,
+  linter/formatter/compiler configs, local
   module idioms), (2) declared external/shared source (local path, external Git repo /
   URL, or host language skill, read-only), (3) language community fallback (authoritative
   official docs if web lookup is allowed and needed; otherwise `community-fallback
@@ -112,7 +113,7 @@ the implementer's reasoning context.
 
 To prevent attention dilution on wide diffs (inspired by Claude Code's `/simplify`
 parallel multi-angle review), `reviewer` supports **three complementary lenses** -
-dispatched as **3 parallel isolated `reviewer` subagents on `L3`/`L4`** (one lens each)
+dispatched as **3 parallel isolated `reviewer` subagents on `L3`** (one lens each)
 or combined in **1 isolated `reviewer` on `L1`/`L2`** (all three lenses in a single
 pass):
 

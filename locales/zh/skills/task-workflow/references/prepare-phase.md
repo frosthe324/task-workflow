@@ -8,7 +8,7 @@ Prepare 不是 `journal.md` 中的持久化阶段 - 一旦任务目录在 Prepar
 
 ## 顺序
 
-1. **项目上下文。** 读取 `.agent/AGENTS.md`（目录结构、用户档案路径、可选的外部任务源、基线分支与编码规范源声明、ADR/Changelog 约定、项目检查、覆盖项），再读 `.agent/kanban.md`、声明的用户档案（如已配置）与 `.agent/memory/MEMORY.md`。将已声明的编码规范路径或外部/共享源记为轻量索引即可（先不把规范全文加载进 coordinator 上下文 - Plan 会按任务实际涉及的语言解析具体规范）。未声明用户档案或占位符未填：干净跳过，并在 `journal.md` 建好后记下这次跳过。绝不猜路径，也绝不隐式创建档案。
+1. **项目上下文。** 若存在项目指令文件（`AGENTS.md`、`CLAUDE.md`、`.agent/AGENTS.md` 或 `.claude/CLAUDE.md` - 均不存在则静默略过），读取其中的项目约束、自定义检查、编码规范源声明或覆盖项；再读 `.agent/kanban.md`（如存在；不存在时按需从 `assets/kanban.md` 创建）、用户全局 `AGENTS.md`/`CLAUDE.md` 中声明的用户档案（如已配置）与 `.agent/memory/MEMORY.md`（如存在）。将已声明的编码规范路径或外部/共享源记为轻量索引即可（先不把规范全文加载进 coordinator 上下文 - Plan 会按任务实际涉及的语言解析具体规范）。未声明用户档案或占位符未填：干净跳过，并在 `journal.md` 建好后记下这次跳过。绝不猜路径，也绝不隐式创建档案。
 2. **任务 intake（外部数据源 -> 本地回退）。** 按下方优先级链提取背景、需求与验收标准。
 3. **Git 基线对齐。** 检查本地工作区并对齐到基线分支最新提交（工作区脏或已分叉时停下并向人类预警 - 见「基线」）。
 4. **被动归档清扫（日常维护）。** 在已对齐的主干分支上读 `.agent/kanban.md` 时，若某个 `In Review` 任务的提交/分支已合入主干（`git merge-base --is-ancestor`），把它的目录移入 `.agent/tasks/completed/`，看板行从 `In Review -> Completed`（见 `references/wrap-up.md` 的 Post-Review Archive）。
@@ -23,8 +23,8 @@ Prepare 不是 `journal.md` 中的持久化阶段 - 一旦任务目录在 Prepar
 按以下顺序获取任务上下文：
 
 1. **人类直接输入。** 直接粘进提示词的需求或上下文是首要输入（若引用了具体单号，仍可据此补充）。
-2. **外部项目 / 任务数据源** - 单据跟踪系统与协作工作文档（Jira、飞书/Lark 任务或文档、Linear、GitHub/GitLab Issues）：
-   - 使用 `.agent/AGENTS.md` 声明的数据源，或用宿主已具备的读取能力（MCP 工具、`gh`/`glab`/`acli` 等 CLI、已配置的 API 读取器）匹配人类给出的标识符/URL。
+2. **外部项目 / 任务数据源** - 默认 **Jira**（或项目指令中声明的其他跟踪系统 / 按标识符或 URL 匹配的 GitHub、GitLab Issues）：
+   - 通过宿主已具备的读取能力（MCP 工具、`acli`/`gh`/`glab` 等 CLI、已配置的 API 读取器）读取 Jira 或项目声明的数据源。
    - 以最少读取次数取到标题、描述、关联上下文、验收标准与状态。本 skill 不要求任何内置连接器。
    - **有界回退**：若主读取方式报错或返回不可读内容，且同一授权下存在备用读取方式，可重试一次；遇权限/鉴权拒绝时不要绕过或探测 - 记录该情况，回退到本地上下文或请人类提供访问权限/摘录。
 3. **本地 `.agent/kanban.md` 回退** - 未配置外部数据源、不可达或未命中时使用。
@@ -38,7 +38,7 @@ Prepare 不是 `journal.md` 中的持久化阶段 - 一旦任务目录在 Prepar
 
 在人类检视过期的本地检出时，agent 却去读远端引用，会在 Plan 与 Clarify 期间造成无声的人机漂移。因此 Prepare 在安全时把本地检出对齐到最新主干基线，无法对齐时明确预警：
 
-1. **目标基线分支。** 使用 `.agent/AGENTS.md` 声明的远端与分支；未声明时解析仓库的默认主干（`origin/HEAD`，或 `git branch -r` 中无歧义的 `master` / `main`）。仅当存在多个候选项且无一是明确主干时询问人类。
+1. **目标基线分支。** 若项目指令声明了远端与分支则优先使用；未声明时解析仓库的默认主干（`origin/HEAD`，或 `git branch -r` 中无歧义的 `master` / `main`）。仅当存在多个候选项且无一是明确主干时询问人类。
 2. **检查工作区并拉取。** 执行：
 
    ```bash

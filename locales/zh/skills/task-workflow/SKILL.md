@@ -29,7 +29,18 @@ description: 端到端编排一个受跟踪的编码任务 - 准备、计划、�
 
 ## 入口
 
-先读项目的 `.agent/AGENTS.md`：它声明用户档案位置、外部任务数据源、基线分支、ADR/Changelog 位置、项目检查命令及默认策略偏离（见「项目覆盖」）。相对路径从仓库根解析；`~` 按宿主的家目录约定展开。
+无需任何项目预初始化文件。若仓库中存在项目指令文件（`AGENTS.md`、`CLAUDE.md`、`.agent/AGENTS.md` 或 `.claude/CLAUDE.md` - 不存在则静默略过），则先读取其中的项目约束、自定义检查、外部编码规范源或 `## Overrides of task-workflow`。相对路径从仓库根解析；`~` 按宿主的家目录约定展开。
+
+**默认约定（未声明时由运行时自动推断）：**
+
+| 配置项 | 默认值 |
+|---|---|
+| 任务源 | 对话直接输入 -> **Jira**（已配置或提供单号/链接时）-> 本地 `.agent/kanban.md` 回退 |
+| 基线分支 | 仓库默认主干（`origin/HEAD`、`origin/main` / `origin/master`） |
+| 编码规范 | 按涉及语言分层发现（项目内文档/配置 -> 声明的外部源或宿主语言 skill -> 社区规范兜底） |
+| 验证检查 | 运行时从仓库 manifest/配置/CI 自行推断（`format`、`lint`、`build`/`typecheck`、`test`）+ 项目声明检查（如有） |
+| 知识与变更记录 | `.agent/memory/`（是否纳入 git 由用户自行决定）、`docs/adr/`（或 `.agent/adr/`）、仓库维护时的 `CHANGELOG.md` |
+| 用户档案 | 用户全局 `AGENTS.md`/`CLAUDE.md` 中声明的路径（未声明则干净跳过；绝不猜路径或隐式创建） |
 
 **Prepare**（`references/prepare-phase.md`）是新任务的入口契约：按优先级链提取任务（对话直接输入 -> 声明的外部数据源 -> 本地 `.agent/kanban.md` 回退），将工作区对齐到基线分支最新提交，使人类与 agent 读到同一份代码（工作区脏、存在未推送提交或已分叉时警告 - 绝不 stash），随后自主完成 `Backlog -> WIP` 看板更新与 `.agent/tasks/{task}/` 建目录，无需再单独讨要授权。
 
@@ -64,7 +75,7 @@ Plan 基于五项工程指标收敛出单一**复杂度等级（`L1`–`L4`）**
 | **`L1`（低）** | coordinator 直接读 | 一致性自检通过后**自动定稿**（不额外停顿） | coordinator 或隔离 `implementer` | 1 路隔离 `reviewer`，覆盖三视角（A + B + C） |
 | **`L2`（中）** | 隔离 `explorer` | **人类审阅并确认**（需要时多轮打磨） | 隔离 `implementer` | 1 路隔离 `reviewer`，覆盖三视角（A + B + C） |
 | **`L3`（高）** | 隔离 `explorer` + 规范/风险批判 | **人类多轮打磨与确认** | 隔离 `implementer`，可按波次分片 | **3 路并行隔离 `reviewer`**，各领一个视角 |
-| **`L4`（极高）** | 隔离 `explorer`，摸清边界与备选方案 | **人类拍板架构并引领方向；coordinator 起草 `plan.md` 与任务拆解**交确认 | 隔离 `implementer`，按拆解执行 | **3 路并行隔离 `reviewer`**，各领一个视角 |
+| **`L4`（极高）** | 隔离 `explorer`，摸清边界与触发依据 | **停下并交还人类决策**：放弃、降低复杂度（重评至 `L1`–`L3`）或拆分为 `L1`–`L3` 子任务 | — *（不直接进入 Implement）* | — *（仅降级或拆分至 `L1`–`L3` 后执行）* |
 
 **隔离到新上下文**的场景：需要**独立性**（`reviewer` 绝不共享 `implementer` 的推理）、**上下文卫生与专注度**（`L2`+ 的实现、代码库探索、单一视角评审），或需要**并行**（3 路并发评审视角、互不重叠的探索、独立的 `L3` 实现波次）。
 
@@ -95,7 +106,7 @@ coordinator 没有 brief；把某个角色的 brief 装载进隔离上下文。�
 
 ## 产物与引用
 
-模板在 `assets/`（`AGENTS.md`、`kanban.md`、`plan.md`、`journal.md`、`review.md`、`MEMORY.md`、`completed-index.md`）- 复制进任务目录，不要原地编辑。
+模板在 `assets/`（`kanban.md`、`plan.md`、`journal.md`、`review.md`、`MEMORY.md`、`completed-index.md` - 按需初始化到 `.agent/`；以及 `task-summary.md` - 仅终端输出的人类确认简报模板，绝不写入任务目录）。不要原地编辑模板。
 
 引用在 `references/`，仅在需要时读取：
 
@@ -109,18 +120,18 @@ coordinator 没有 brief；把某个角色的 brief 装载进隔离上下文。�
 | `references/submit-phase.md` | 提交、Draft MR、任务状态流转 |
 | `references/roles.md` | 准备承担 explorer、implementer 或 reviewer 角色 |
 | `references/knowledge.md` | 写入或检索项目记忆 |
-| `references/user-profile.md` | 更新用户档案（路径在 `.agent/AGENTS.md` 中声明） |
+| `references/user-profile.md` | 更新用户档案（路径在用户全局 `AGENTS.md`/`CLAUDE.md` 中声明） |
 | `references/handoff-notes.md` | 会话在任务未完成时结束 |
 
 ## 项目覆盖
 
-项目常规声明写在 `.agent/AGENTS.md`（用户档案路径、任务源、基线分支、ADR 目录、`CHANGELOG.md` 约定、项目检查、记忆存储方式）。偏离项写在确切标题 `## Overrides of task-workflow` 下：
+可选的项目声明与覆盖可写在 `AGENTS.md`、`CLAUDE.md`、`.agent/AGENTS.md` 或 `.claude/CLAUDE.md` 中（默认值够用时完全可省略）。策略偏离项写在确切标题 `## Overrides of task-workflow` 下：
 
 - 项目记忆准入门槛（`references/knowledge.md`）- 不含用户档案规则（`references/user-profile.md`）；
 - 委派偏好：是否允许 subagent，或更严格的卡点（如 `L1` 也须人类确认计划）；
 - 更严格的任务入口或发布默认值。
 
-覆盖项不能静默绕过的受保护约束：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 须人类拍板架构、Implement 入口闸门（干净工作区、独立任务分支、已定稿计划；非 VCS 先确认）、`implementer` 对已配置检查的完成硬门控、Wrap-up/Submit 前须人类本地确认、`references/roles.md` 的角色写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。与受保护规则冲突的覆盖项属于未决状态：向人类确认。
+覆盖项不能静默绕过的受保护约束：需求不明绝不猜测、`L2`/`L3` 计划须人类确认、`L4` 升级闸门（交还人类决定放弃、降低复杂度至 `L1`–`L3` 或拆分任务，绝不以 `L4` 直接进入 Implement）、Implement 入口闸门（干净工作区、独立任务分支、已定稿计划；非 VCS 先确认）、`implementer` 对已配置检查的完成硬门控、Wrap-up/Submit 前须人类本地确认、`references/roles.md` 的角色写权限边界、诚实的降级与 `untested` 标注，以及宿主权限模型。与受保护规则冲突的覆盖项属于未决状态：向人类确认。
 
 ## 会话结束
 

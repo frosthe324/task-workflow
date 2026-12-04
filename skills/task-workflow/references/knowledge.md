@@ -1,8 +1,8 @@
 # Project Memory Store Maintenance
 
 > Absorbed from the former `memory-curation` skill. Cross-references were repointed at
-> this skill's files, and the user-profile location is now a project declaration rather
-> than a fixed home path.
+> this skill's files; the user-profile location is declared in the user's global
+> `AGENTS.md`/`CLAUDE.md` rather than hardcoded by this skill.
 
 Experience is stored in `.agent/memory/` across two layers:
 
@@ -47,7 +47,7 @@ What is worth writing: **reusable lessons, key trade-offs, judgment methods.** D
 - Topic-specific current state, numbers that will expire - write to whatever topic-snapshot file the project convention defines (if any).
 - Code structure, which files changed, things VCS history can tell you - the repo remembers itself.
 - Temporary conventions that only hold for this task - leave them in `journal.md`.
-- User-related but project-agnostic preferences and habits - write to the [user profile](user-profile.md), at the path `.agent/AGENTS.md` declares, not project memory.
+- User-related but project-agnostic preferences and habits - write to the [user profile](user-profile.md), at the path declared in the user's global `AGENTS.md`/`CLAUDE.md`, not project memory.
 
 When stuck, ask: **three months from now, in a similar situation, will this change my
 first action?** If not, don't write it.
@@ -62,14 +62,14 @@ Project cases are **bound to the project**, not to the machine: a case about thi
 project is only useful to whoever works on this project, so it belongs where that
 project can carry it.
 
-How that directory is stored is the project's decision, not this skill's - committed,
-ignored, or elsewhere; record the choice in the project's `.agent/AGENTS.md` so the next
-agent does not have to guess. Where the store is not under version control, a case is
+Whether `.agent/memory/` is committed or gitignored is the user's / repository's
+decision, not this skill's. Where the store is not under version control, a case is
 local to this checkout; say so when it matters.
 
 Keep project cases in project memory. User-level preferences belong in the user profile
-at the path the project declares (see `user-profile.md`); project memory does not carry
-them, and there is no machine-global store this skill assumes.
+at the path declared in the user's global `AGENTS.md`/`CLAUDE.md` (see
+`user-profile.md`); project memory does not carry them, and this skill does not hardcode
+a fixed profile path.
 
 ### File and structure
 
@@ -226,7 +226,7 @@ store only accumulates.**
 |---|---|
 | Coding conventions, code taste | Project coding standards / style guide |
 | Architecture decisions, design trade-offs | Architecture doc or ADR |
-| Workflow conventions, process rules | `.agent/AGENTS.md` customization section |
+| Workflow conventions, process rules | Project `AGENTS.md` / `CLAUDE.md` (or `.agent/AGENTS.md`) |
 | Tool / environment preferences | Project README or setup doc |
 
 **Judgment criterion:** "Will new evidence still modify this?" Yes → keep as case. No →
@@ -303,9 +303,7 @@ wait.
 - [`wrap-up.md`](wrap-up.md) - the task-completion phase and caller of this reference.
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - judgment index, the sole entry
   point. Its trailing "Maintenance rules" section condenses this file.
-- the user profile, at the path `.agent/AGENTS.md` declares (maintained per
-  `user-profile.md`).
+- the user profile, at the path declared in user global `AGENTS.md`/`CLAUDE.md`
+  (maintained per `user-profile.md`).
 - `.agent/tasks/{task}/journal.md` - the process draft read during wrap-up; this
   reference's **input**.
-- [`.agent/AGENTS.md`](/.agent/AGENTS.md) - project knowledge map. New projects can copy
-  the skeleton from `assets/AGENTS.md`.

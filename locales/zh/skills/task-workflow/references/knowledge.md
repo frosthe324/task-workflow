@@ -1,6 +1,6 @@
 # 项目记忆库维护
 
-> 由原先的 `memory-curation` skill 收编而来。交叉引用已重新指向本 skill 的文件，用户档案的位置现由项目声明，而不再是固定家目录路径。
+> 由原先的 `memory-curation` skill 收编而来。交叉引用已重新指向本 skill 的文件，用户档案的位置由用户在其全局 `AGENTS.md`/`CLAUDE.md` 中声明，不由本 skill 硬编码。
 
 经验存储在 `.agent/memory/` 中，分为两层：
 
@@ -33,7 +33,7 @@
 - 特定主题的当前状态、会过期的数字 - 写到项目约定定义的主题快照文件中（如果有）。
 - 代码结构、改了哪些文件、VCS 历史能告诉你的东西 - 仓库自己会记住。
 - 只对当前任务有效的临时约定 - 留在 `journal.md` 中。
-- 与用户相关但与项目无关的偏好和习惯 - 写到[用户档案](user-profile.md)，即 `.agent/AGENTS.md` 声明的路径，不是项目记忆。
+- 与用户相关但与项目无关的偏好和习惯 - 写到[用户档案](user-profile.md)，即用户全局 `AGENTS.md`/`CLAUDE.md` 中声明的路径，不是项目记忆。
 
 拿不准时，问自己：**三个月后，类似情况下，这条会改变我的第一个动作吗？** 如果不会，别写。
 
@@ -43,9 +43,9 @@
 
 项目案例**绑在项目上**，不是绑在这台机器上：一个关于本项目的案例只对做这个项目的人有用，因此它应当放在那个项目自己带得走的地方。
 
-该目录如何存储是项目的决定，而不是本 skill 的决定 - 提交跟踪、被忽略，或放在别处；把这个选择写进项目的 `.agent/AGENTS.md`，以免下一个 agent 靠猜。当该存储不受版本控制时，案例只存在于当前检出；必要时要说明这一点。
+`.agent/memory/` 是否提交入库或加入 `.gitignore` 由用户/仓库自行决定，本 skill 不作强制。当该存储不受版本控制时，案例只存在于当前检出；必要时要说明这一点。
 
-把项目案例留在项目记忆里。用户层面的偏好归入项目声明路径上的用户档案（见 `user-profile.md`）；项目记忆不承载它们，本 skill 也不假定任何机器级全局存储。
+把项目案例留在项目记忆里。用户层面的偏好归入用户全局 `AGENTS.md`/`CLAUDE.md` 声明路径上的用户档案（见 `user-profile.md`）；项目记忆不承载它们，本 skill 也不硬编码固定路径。
 
 ### 文件与结构
 
@@ -154,7 +154,7 @@ rg -rho --no-ignore "memory/20[0-9][0-9][^)]*\.md" .agent/tasks/ 2>/dev/null \
 |---|---|
 | 编码规范、代码品味 | 项目编码标准 / 风格指南 |
 | 架构决策、设计权衡 | 架构文档或 ADR |
-| 工作流约定、流程规则 | `.agent/AGENTS.md` 自定义章节 |
+| 工作流约定、流程规则 | 项目 `AGENTS.md` / `CLAUDE.md`（或 `.agent/AGENTS.md`） |
 | 工具 / 环境偏好 | 项目 README 或安装文档 |
 
 **判断标准**："新证据还会修正它吗？" 会 -> 保留为案例。不会 -> 毕业。单实例案例应等待第二次验证。
@@ -204,6 +204,5 @@ rg -rho --no-ignore "memory/20[0-9][0-9][^)]*\.md" .agent/tasks/ 2>/dev/null \
 
 - [`wrap-up.md`](wrap-up.md) - 任务收尾阶段，本引用的调用方。
 - [`.agent/memory/MEMORY.md`](/.agent/memory/MEMORY.md) - 判断索引，唯一入口。其末尾的 "Maintenance rules" 章节是本文件的精简版。
-- 用户档案，位置以 `.agent/AGENTS.md` 的声明为准（按 `user-profile.md` 维护）。
+- 用户档案，位置以用户全局 `AGENTS.md`/`CLAUDE.md` 的声明为准（按 `user-profile.md` 维护）。
 - `.agent/tasks/{task}/journal.md` - 收尾时通读的过程草稿；本引用的**输入**。
-- [`.agent/AGENTS.md`](/.agent/AGENTS.md) - 项目知识地图。新项目可从 `assets/AGENTS.md` 复制骨架。
