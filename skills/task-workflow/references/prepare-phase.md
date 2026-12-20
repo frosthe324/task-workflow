@@ -14,14 +14,15 @@ resume path in `SKILL.md` - never restart intake or overwrite branch state on re
 
 1. **Project context.** Read any present project instruction file (`AGENTS.md`,
    `CLAUDE.md`, `.agent/AGENTS.md`, or `.claude/CLAUDE.md` - skip cleanly if none) for
-   project constraints, custom checks, coding-standards sources, or overrides. Read
-   `.agent/kanban.md` (if present; create on demand from `assets/kanban.md`), the user
-   profile declared in the user's global `AGENTS.md`/`CLAUDE.md` (if configured), and
-   `.agent/memory/MEMORY.md` (if present). Note any declared coding-standards paths or
-   external/shared sources as a lightweight index only (do not load full style docs into
-   coordinator context yet - Plan resolves exact standards by touched language).
-   Undeclared user profile or unfilled placeholder: skip cleanly and note the skip in
-   `journal.md` once created. Never guess a path or create a profile implicitly.
+   project constraints, custom checks, coding-standards sources, or overrides. Check
+   `.agent/` existence once (e.g. `ls -a .agent` or a single glob; skip blind reads if
+   absent), then read only the index files that exist: `.agent/kanban.md` (create on
+   demand from `assets/kanban.md`), `.agent/lessons/LESSONS.md`,
+   `.agent/architecture/ARCHITECTURE.md` (or project-mapped architecture index), and
+   read-only legacy `.agent/memory/MEMORY.md` (per `references/knowledge.md`). Note
+   any declared coding-standards paths or external/shared sources as a lightweight
+   index only (do not load full style docs into coordinator context yet - Plan
+   resolves exact standards by touched language).
 2. **Task intake (external source -> local fallback).** Extract background,
    requirements, and acceptance criteria following the priority chain below.
 3. **Git baseline alignment.** Check the local workspace and align to the latest commit

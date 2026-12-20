@@ -52,6 +52,17 @@ source given to `implementer`:
 - **`L1` trivial docs/typo exception**: a coordinator self-check is permitted *only*
   for trivial docs/typo changes and must be labeled `degraded (no independent
   reviewer)`.
+- **Rework delta re-verification (default on Verify round 2+)**: after Verify re-enters
+  Implement (or Plan -> Implement without changing scope or acceptance criteria), pick
+  delta vs. full review before applying any host fallback below. Default to **1 isolated
+  `reviewer`** covering the failed prior lens(es) plus any lens affected by the rework
+  diff (always including Lens A whenever any acceptance evidence or engineering check is
+  invalidated) for a **targeted delta check**: confirm prior blockers are closed,
+  re-verify all affected acceptance steps (carrying forward only still-valid unaffected
+  `pass` verdicts so `review.md` stays complete), and check the rework diff for
+  regressions. Skip re-launching 3 parallel `L3` reviewers by default (escalate to full
+  initial review only if rework widened blast radius, touched new subsystems, or changed
+  acceptance criteria via Plan), and never bounce back for new low-priority style nits.
 
 Two distinct host fallbacks - never merge them, they are not the same thing:
 
@@ -71,8 +82,23 @@ contradict actual code or `plan.md` scope, and write `review.md` using `assets/r
 `untested`; `untested` is never `pass`), separate engineering checks, categorized
 findings (`path:line`), numbered plan gaps, and `Verdict: pass | fail`. Also append
 the round entry in `journal.md` `## Log` recording `Re-entry` status and `Dispatched`
-`reviewer` run count, mode (unified / 3 parallel / 3 sequential / degraded), and known
-model (or `host-default`).
+`reviewer` run count, mode (unified / 3 parallel / 3 sequential / delta / degraded), and known
+model (or `host-default`). Record the actual dispatch mode and any circuit-breaker stop
+outcome in the task's `review.md` and `journal.md` (never edit `assets/*.md` templates;
+carry prior delta/circuit-breaker history into the terminal brief only on a later pass).
+
+### 4. `Scope & Anchors` no-ADR drift check (read-only)
+
+When `.agent/architecture/` (or the project-mapped architecture directory) contains
+`{topic}.md` views, collect the full candidate change set - `git diff --no-renames
+--name-only <base>` (committed, staged, and unstaged working-tree changes against
+`<base>`, emitting both old and new paths for renames, even when `HEAD == <base>`
+before Submit) plus any relevant newly added untracked source/config/doc paths from
+`git status --short -uall` - and compare those paths against
+each view's `## Scope & Anchors` bullet list. If touched files overlap a view's anchors
+without an ADR already covering the change, inspect whether documented boundaries or
+invariants drifted and queue an **opt-in** view refresh for the Wrap-up preview below
+(never edit architecture docs inside Verify).
 
 ## Evidence freshness
 
@@ -80,51 +106,61 @@ model (or `host-default`).
   and review verdicts - re-run invalidated checks before updating `review.md`.
 - Earlier check results may be reused only when command, covered files, and environment
   are demonstrably unchanged, with the reuse reason noted in `journal.md`.
+- **Cost-proportionate re-verification for non-core edits**: for doc wording, comment,
+  or offline assertion/grading edits (no runtime or agent-behavior change), prefer reusing
+  existing run artifacts as inputs to fresh offline re-grading or fast deterministic checks
+  (never as reused verdicts), or re-running only the affected case when no plan-required
+  full suite is invalidated - avoid blindly re-running expensive E2E or live-LLM suites.
+  Log reused artifact revision and scope in `journal.md`.
 
 ## On failure or actionable quality/standards findings
 
-Before handing anything to the human, close out fixable defects automatically:
+Before handing anything to the human, close out fixable defects automatically (within
+the 3-round rework circuit breaker below):
 
 - **Failing check, acceptance mismatch, bug/safety defect, coding-standard violation,
-  or clear in-scope reuse/simplification/efficiency fix** -> re-enter **Implement** as a
-  new round so `implementer` applies the fix, re-runs fast checks, and Verify confirms
-  the updated diff.
+  missing regression guard for an approved acceptance criterion (Route 0), or clear
+  in-scope reuse/simplification/efficiency fix** -> re-enter **Implement** as a new
+  round so `implementer` applies the fix (or adds the regression test), re-runs fast
+  checks, and Verify confirms the updated diff.
+- **Cross-scope lint / CI / tooling hardening (Route 0)** -> outside this task's
+  approved scope; do **not** widen Implement or block Verify. Queue it as a `local-only`
+  `.agent/kanban.md` backlog follow-up in the Wrap-up preview.
 - **Flawed acceptance criteria, missing proof method, or scope conflict** -> re-enter
   **Plan** (new round).
 - **Unavailable environment/tool on a `required` check** -> mark `untested`, stop, and
   report the blocker to the human rather than faking a pass.
+- **Rework circuit breaker (hard cap: 3 consecutive failed Verify rounds)** -> count
+  consecutive failed outer Verify rounds from initial Verify = 1 (intervening
+  Plan/Implement rework and resumes do not reset it; Implement's internal fix loop is not
+  counted). If Verify round 3 still fails (any outcome that would otherwise trigger
+  automatic re-entry), **stop at the end of round 3** before starting any next
+  Plan/Implement round. Report remaining defects (`path:line`), blast radius/impact, and
+  Verify rounds + dispatches spent, then pause for human adjudication: (1) authorize one
+  targeted follow-up rework round (does not resume unbounded auto-looping), (2) reduce
+  scope (re-enter Plan and re-verify), or (3) stop and defer remaining work to a
+  follow-up item (`.agent/kanban.md` / tracker) without marking failing/`untested` items
+  `pass` or bypassing the Wrap-up/Submit pass gate.
 
 ## Handoff to Human Review (gate into Wrap-up)
 
 When all acceptance steps are `pass`, all `required` engineering checks are `pass`, and
-multi-angle review findings are clean, **stop and print a consolidated task brief to
-the terminal following `assets/task-summary.md`** (terminal-only output - do **not**
-write a summary file into `.agent/tasks/{task}/`):
+multi-angle review findings are clean, **stop and print the terminal confirmation brief
+using `assets/task-summary.md`** (single schema source; terminal-only output - do
+**not** write a summary file into `.agent/tasks/{task}/`):
 
-1. **Overview** - task ID & title, project/repo name, checked-out branch & base, and
-   Complexity level (noting any escalation/re-rating).
-2. **Team & Dispatches** - role/subagent run counts aggregated from `journal.md`
-   `## Log`, with model IDs only when explicitly passed or exposed by the host
-   (otherwise `host-default` / `unknown`, never guessed) and explicit `degraded` labels.
-3. **Key Changes & Verification** - concise summary by component/task ID + diff stat,
-   `review.md` acceptance/engineering/multi-angle verdicts, and how the human can verify
-   locally.
-4. **Architecture & Key Decisions** - durable choices distilled from `journal.md`
-   `## Decisions` (noting ADR candidates).
-5. **Re-entries (Rework)** - exact count and per-round reasons from `journal.md`
-   `## Log` (`0` if clean first pass).
-6. **Proposed Wrap-up & Submit preview** - what the upcoming closeout turn will do once
-   the human approves:
-   - candidate lessons for `.agent/memory/` and any candidate in-repo ADR, or "None";
-   - whether `CHANGELOG.md` will be updated;
-   - target branch, commit + **Draft MR** (or local-only commit), and task status
-     transition (`In Progress` / `WIP` -> `In Review`).
-
-**Experience vs. burden triage** (per `references/wrap-up.md`): for every candidate
-lesson or ADR, ask whether it is genuinely reusable experience or dead weight - list
-**Clear keep** items as recommended, drop **Clear drop** items silently, and surface
-genuinely uncertain items under **"Borderline - human call"** with a 1-line pros/cons
-reason so the human decides in this same confirmation turn (zero extra rounds).
+- Populate every section strictly from `plan.md`, `journal.md`, `review.md`, and live
+  `git` state; never fabricate unknown fields (for role models not explicitly passed or
+  exposed by the host, write `host-default` / `unknown`; mark `degraded` honestly).
+- **Slim Proposed Wrap-up & Submit preview**: omit empty exits completely (never print
+  `"None"` or `"Not applicable"` rows). List only applicable exits - Route 0
+  `local-only` kanban follow-ups, `.agent/lessons/` **Clear keep** items,
+  `.agent/architecture/` **opt-in** ADRs / view creates / `Scope & Anchors` drift
+  updates, **Borderline - human call** (with 1-line pros/cons), `CHANGELOG.md`, and
+  Submit target. Drop **Clear drop** items silently (`references/wrap-up.md`).
+- **Explicit opt-in boundary**: confirming delivery alone executes listed default items
+  and **skips unnamed opt-in items** - `.agent/architecture/` writes and tracked project
+  doc updates require explicit human opt-in in this turn.
 
 Wait for the human's local confirmation. Once approved, enter **Wrap-up**
 (`references/wrap-up.md`) as a dedicated closeout step.

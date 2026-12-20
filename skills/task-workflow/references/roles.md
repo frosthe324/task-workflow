@@ -67,7 +67,7 @@ acceptance steps.
 **Purpose.** Turn a finalized `plan.md` into clean, standards-compliant code and tests
 that satisfy its acceptance steps and pass fast local verification.
 
-**Write scope.** Project code and tests only. Never `.agent/` task or memory records -
+**Write scope.** Project code and tests only. Never `.agent/` task or knowledge records -
 the coordinator owns those.
 
 **Inputs.** The finalized `plan.md`, relevant `## Findings` (including the shared

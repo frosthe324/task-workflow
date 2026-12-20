@@ -1,3 +1,8 @@
+---
+type: review
+tags: []
+---
+
 # {Task title} Review
 
 > Produced by the verify phase (`references/verify-phase.md`). Artifact: `review.md`.

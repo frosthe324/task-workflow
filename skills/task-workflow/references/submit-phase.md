@@ -12,18 +12,19 @@ Before staging or committing, confirm all four invariants:
 
 1. **Verification holds** - no production or test file differs from what Verify passed
    (or from the delta Verify at the start of Wrap-up). Only Wrap-up closeout files
-   (`CHANGELOG.md`, approved in-repo ADR, git-tracked `.agent/memory/` if applicable)
-   may have been added since `review.md`.
+   (`CHANGELOG.md`, approved tracked architecture / ADR docs, and git-tracked `.agent/`
+   files such as `.agent/lessons/` or `.agent/architecture/` when tracked) may have
+   been added since `review.md`.
 2. **No blocking gaps** - `review.md` has `Verdict: pass`, all `required` engineering
    checks passed, and no unresolved blocker remains in
    `## Pending verification / decisions`.
 3. **Branch check** - current branch is the task branch (not `master`/`main`, unless the
    human explicitly requested direct trunk commits).
 4. **Clean staging scope** - stage only this task's files: verified source and test
-   changes; `CHANGELOG.md` and approved in-repo ADRs from Wrap-up; `.agent/` files *only*
-   per the repository's `.gitignore` and user's tracking choice (never
-   force-add gitignored `.agent/` scratch files, never sweep unrelated untracked files
-   into the commit).
+   changes; `CHANGELOG.md` and approved tracked architecture / ADR docs (e.g.
+   `docs/architecture/`, `docs/adr/`) from Wrap-up; `.agent/` files *only* per the
+   repository's `.gitignore` and user's tracking choice (never force-add gitignored
+   `.agent/` scratch files, never sweep unrelated untracked files into the commit).
 
 ## Commit on the task branch
 
@@ -88,4 +89,5 @@ repository with no remote MR workflow):
 - **MR review feedback later**: resuming an `In Review` task re-enters the earliest phase
   the comments require (`Implement` for code fixes, `Plan` for requirement/criteria
   changes), runs delta `Verify` -> human local confirmation -> delta `Wrap-up` (updating
-  memory/ADR/CHANGELOG only if affected) -> `Submit` push to update the Draft MR.
+  lessons/architecture/ADR/CHANGELOG only if affected) -> `Submit` push to update the
+  Draft MR.

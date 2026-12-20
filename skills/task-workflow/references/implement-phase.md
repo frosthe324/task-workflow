@@ -5,8 +5,8 @@ aligned with the shared coding-standards list distributed by the coordinator, an
 verified through a hard completion gate before handing off to Verify.
 
 Artifact: project code changes, plus execution evidence in `journal.md` and ticked
-task checkboxes in `plan.md`. The `implementer` role never edits `.agent/` task
-records - the coordinator owns those.
+task checkboxes in `plan.md`. The `implementer` role never edits `.agent/` task or
+knowledge records - the coordinator owns those.
 
 ## Steps
 

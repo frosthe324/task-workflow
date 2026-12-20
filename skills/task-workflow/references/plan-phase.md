@@ -29,14 +29,19 @@ the human if scope, acceptance criteria, or a `L2`+ plan changed.
 Settle what the task actually requires before designing the solution:
 
 - **Investigate facts yourself first.** If a question can be answered by reading the
-  repository, configs, tests, or `MEMORY.md`, inspect the code rather than asking the
-  human.
-- **Zero-guessing rule.** When task context leaves unresolved functional, behavioral,
-  boundary, or product decisions, **never guess**. Prefer a host clarification skill
-  if available (`grill-me`, then `grilling` - read the skill via the host's skill
-  mechanism without hardcoded paths). If neither is offered, ask concise structured
-  questions directly, each with a recommended option and brief rationale. Iterate in
-  rounds until material ambiguities are settled.
+  repository, configs, tests, `.agent/lessons/LESSONS.md`,
+  `.agent/architecture/ARCHITECTURE.md`, or read-only legacy `.agent/memory/MEMORY.md`
+  (per `references/knowledge.md`), inspect them rather than asking the human.
+- **Zero-guessing rule (two-branch Clarify gate).** When task context leaves
+  unresolved functional, behavioral, boundary, or product decisions, **never guess** and
+  never ask ad-hoc free-form questions:
+  1. If the host offers `grill-me` or `grilling` (in that priority order), load and
+     follow that skill via the host's skill mechanism (no hardcoded paths).
+  2. Otherwise (neither host skill is offered), you **must** read and follow
+     `assets/clarify-questions.md` (relative to `SKILL.md`'s directory; terminal-only -
+     never write it into `.agent/tasks/`).
+
+  Iterate in rounds until material ambiguities are settled.
 - **Fast pass when clear.** If the task source and repository facts leave no material
   ambiguity, record that requirements are clear and move straight to Step 2 without
   inventing questions.
@@ -166,9 +171,11 @@ governance/review mode) - never rate silently:
 
 ## `plan.md` required shape
 
-Copy `assets/plan.md` for the full template shape (header block, `## Goal`,
-`## Complexity`, `## Change list`, `## Tests`, `## Acceptance steps`, optional
-`## Spec delta` with its inline comments). These rules are non-negotiable:
+Copy `assets/plan.md` for the full template shape (minimal native OKF v0.3 frontmatter
+`type: plan` + `tags: []`, header blockquote, `## Goal`, `## Complexity`,
+`## Change list`, `## Tests`, `## Acceptance steps`, optional `## Spec delta` with its
+inline comments). Existing body metadata blocks (`> Source:`/`> Status:`, `journal.md`
+`## Status`) stay the single source of truth. These rules are non-negotiable:
 
 - **Header & `## Complexity`** carry `Complexity` (`L1`–`L4` + 5-dimension table +
   governance impact) and `Status` (`draft` | `final`).
@@ -193,7 +200,10 @@ A plan without verifiable acceptance steps cannot be marked `Status: final`.
 2. Applicable fast verification channels (`build`/`typecheck`/`test`/`lint`/`format`)
    and coding-standard constraints discovered in Step 2 are reflected in the plan.
 3. Every `depends:` references a valid task ID with no self-dependency or cycle.
-4. Acceptance steps and design choices do not contradict project instruction
-   constraints (if any) or valid judgments in `MEMORY.md`.
+4. Acceptance steps and design choices respect binding constraints in project
+   instructions and accepted ADRs / architecture views (if present). Lessons in
+   `.agent/lessons/` (and read-only legacy `.agent/memory/`, per
+   `references/knowledge.md`) have **zero legislative authority** - advisory hints
+   only, never overriding acceptance criteria or adding obligations.
 5. Complexity rating in `plan.md` (header and `## Complexity`) matches `journal.md`
    `## Status` / `## Decisions` and aligns with the planned delegation strategy.

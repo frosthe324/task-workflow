@@ -1,3 +1,8 @@
+---
+type: journal
+tags: []
+---
+
 # {Task title} Journal
 
 > The coordinator's live record and the resume anchor.

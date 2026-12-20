@@ -1,3 +1,8 @@
+---
+type: plan
+tags: []
+---
+
 # {Task title}
 
 > Source: {external task URL/ID, prompt, or local kanban}

@@ -50,10 +50,14 @@
 
 ## Proposed Wrap-up & Submit
 
-- `.agent/memory/` lessons: {Clear keep items, or "None"}
-- In-repo ADR: {path / title, or "None"}
-- Borderline - human call: {item + 1-line pros/cons, or "None"}
-- `CHANGELOG.md`: {update summary, or "Not applicable"}
+<!-- Omit empty exits completely - never render "None" or "Not applicable" rows.
+     Include only the applicable lines below for this task. -->
+- Route 0 follow-up (`.agent/kanban.md`, `local-only`): {cross-scope lint/CI hardening item}
+- `.agent/lessons/`: {Clear keep lesson(s)}
+- `.agent/architecture/` *(opt-in)*: {ADR / view create / `Scope & Anchors` drift update}
+- Borderline - human call: {item + 1-line pros/cons}
+- `CHANGELOG.md`: {update summary}
 - Submit target: commit on `{task-branch}` -> {push + Draft MR to `{base-branch}` | local-only}, status `WIP -> In Review`
 
 > Confirm to proceed with **Wrap-up & Submit**, or specify adjustments.
+> Confirming delivery only runs listed default items and skips unnamed opt-in items (`.agent/architecture/` ADRs/views and tracked project doc writes require explicit opt-in).

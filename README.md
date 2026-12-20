@@ -30,8 +30,6 @@ npx skills remove task-workflow -g
 - **Keep one authoritative install.** All phase references and templates live inside
   `task-workflow`; do not install sub-files as separate skills or duplicate copies
   across harness folders.
-- **Language:** English is the default (`skills/task-workflow/`). A mirrored Chinese
-  variant lives in `locales/zh/skills/task-workflow/`.
 
 ## Customization
 
@@ -51,8 +49,31 @@ only need harness-specific role bindings and optional defaults:
   - `explorer` -> `scout` (read-only, fast model)
   - `implementer` -> `worker` (coding model)
   - `reviewer` -> `reviewer` (fresh isolated context, strong model)
-- User profile (optional): `~/.agent/user-profile.md`
 ```
+
+### Project (`AGENTS.md`, `CLAUDE.md`, `.agent/AGENTS.md`, `.claude/CLAUDE.md`)
+
+Project constraints, custom checks, and external coding-standard sources may live in
+the repo-root `AGENTS.md` or `CLAUDE.md` (or `.agent/AGENTS.md` / `.claude/CLAUDE.md`);
+policy deviations belong under the exact heading `## Overrides of task-workflow`. Omit
+if defaults suffice:
+
+```markdown
+## Overrides of task-workflow
+
+- Architecture path: `docs/architecture/`
+- ADR path: `docs/adr/`
+- Lessons admission thresholds: <...>
+- Delegation: human plan approval even on `L1`
+- Stricter task entry: require a linked ticket before Prepare
+```
+
+Precedence is **Project > Global > Defaults**, but only for overridable configuration
+keys. Overrides cannot silently bypass the protected invariants in `SKILL.md` -
+zero-guessing on ambiguous requirements, `L2`/`L3` human plan approval, the `L4`
+escalation gate, the Implement entry and completion gates, human local confirmation
+before Wrap-up/Submit, role write contracts, honest degraded and `untested` labels -
+nor the host's permission model. A conflicting override is unresolved: ask the human.
 
 ## How it works
 
@@ -73,7 +94,7 @@ flowchart TD
     VERIFY -->|Issue / gap| REWORK["Re-enter earliest phase (Implement or Plan)"]
     VERIFY -->|Pass| CONFIRM{"Terminal task brief -> Human confirms?"}
     CONFIRM -->|Adjust| REWORK
-    CONFIRM -->|Approved| CLOSE["Wrap-up (memory, ADR, CHANGELOG) -> Submit (commit, Draft MR)"]
+    CONFIRM -->|Approved| CLOSE["Wrap-up (lessons, architecture/ADR, CHANGELOG) -> Submit (commit, Draft MR)"]
 ```
 
 ### Task complexity governance (`L1`–`L4`)
@@ -91,7 +112,7 @@ rating in chat, and delegates accordingly:
 | **`L4` Extreme** | Isolated `explorer` | **Stop & hand back to human**: abandon, reduce complexity (`L1`–`L3`), or split into sub-tasks | — *(only after reducing/splitting to `L1`–`L3`)* | — *(only after reducing/splitting to `L1`–`L3`)* |
 
 **Complexity grading references:**
-- Full rubric & decision rules: [`skills/task-workflow/references/plan-phase.md`](skills/task-workflow/references/plan-phase.md#3-assess-complexity-l1l4) ([中文版](locales/zh/skills/task-workflow/references/plan-phase.md))
+- Full rubric & decision rules: [`skills/task-workflow/references/plan-phase.md`](skills/task-workflow/references/plan-phase.md#3-assess-complexity-l1l4)
 - Primary papers & sources behind the five indicators:
   - *Structural Dispersion*: Kamei et al., [*A Large-Scale Empirical Study of Just-in-Time Quality Assurance*](https://doi.org/10.1109/tse.2012.70) (*IEEE TSE*, 2013); Jimenez et al., [*SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*](https://arxiv.org/abs/2310.06770) (*ICLR*, 2024)
   - *Dependency Coupling ($C_a$ / $C_e$)*: Robert C. Martin, [*OO Design Quality Metrics: An Analysis of Dependencies*](https://condor.depaul.edu/dmumaugh/OOT/Design-Principles/oodmetrc.pdf) (1994); Chidamber & Kemerer, [*A Metrics Suite for Object Oriented Design*](https://doi.org/10.1109/32.295895) (*IEEE TSE*, 1994)
@@ -99,15 +120,60 @@ rating in chat, and delegates accordingly:
   - *Determinism Domain (Cynefin)*: Kurtz & Snowden, [*The New Dynamics of Strategy: Sense-making in a Complex and Complicated World*](https://doi.org/10.1147/sj.423.0462) (*IBM Systems Journal*, 2003); Snowden & Boone, [*A Leader's Framework for Decision Making*](https://hbr.org/2007/11/a-leaders-framework-for-decision-making) (*Harvard Business Review*, 2007)
   - *Verification Oracle Readiness*: Weyuker, [*On Testing Non-Testable Programs*](https://doi.org/10.1093/comjnl/25.4.465) (*The Computer Journal*, 1982); Barr et al., [*The Oracle Problem in Software Testing: A Survey*](https://doi.org/10.1109/tse.2014.2372785) (*IEEE TSE*, 2015)
 
+### Local-first knowledge layout (on demand)
+
+- `.agent/lessons/` (`LESSONS.md` + `cases/{yyyy-MM-dd} {kebab-case}.md`): conditional
+  troubleshooting hints with **zero legislative authority** (advisory only - they never
+  block Verify or override acceptance criteria).
+- `.agent/architecture/` (`ARCHITECTURE.md` + `{topic}.md` + `adr/NNNN-*.md`): durable
+  current-state views (`## Scope & Anchors`) and ADRs, created on demand with explicit
+  human opt-in and mappable to tracked repo paths (e.g. `docs/architecture/`,
+  `docs/adr/`) via `## Overrides of task-workflow`. No `.agent/standards/` directory.
+- Persisted task & knowledge records (`plan`, `journal`, `review`, `lesson`, `adr`,
+  `architecture`) carry minimal native Google OKF v0.3 YAML frontmatter.
+- `skills/task-workflow/scripts/knowledge-check.mjs` mechanically enforces the persisted
+  **knowledge** docs read-only (`.agent/lessons/`, `.agent/architecture/`, ADRs, each
+  view's `## Scope & Anchors`, plus the read-only legacy `.agent/memory/`) and scans
+  `.agent/tasks/` read-only for dangling lesson refs - task-doc frontmatter is never
+  validated (usage under *Repository layout* below).
+
 ### Repository layout
 
 ```text
 skills/task-workflow/
 ├── SKILL.md          # phase state machine & complexity governance
-├── references/       # on-demand phase, role, memory, and handoff specs
-└── assets/           # templates: kanban, plan, journal, review, task-summary (terminal-only), MEMORY, completed-index
-
-locales/zh/           # Chinese mirror of skills/task-workflow/
+├── references/       # on-demand phase, role, knowledge, and handoff specs
+├── assets/           # templates: kanban, plan, journal, review, LESSONS, lesson,
+│                     # ARCHITECTURE, architecture-view, adr, completed-index
+│                     # terminal-only (never written into task dirs): task-summary,
+│                     # clarify-questions
+└── scripts/
+    └── knowledge-check.mjs # read-only knowledge-store check (lessons, ADRs, anchors)
+scripts/
+└── validate-skill.mjs # frontmatter, citation, script-syntax, and payload-budget check
 ```
 
+Validate skill integrity, shipped script syntax, and payload budgets locally:
+
+```bash
+node scripts/validate-skill.mjs
+```
+
+Check a project's knowledge stores without writing anything (Node built-ins only):
+
+```bash
+node skills/task-workflow/scripts/knowledge-check.mjs --root . --json
+```
+
+The CLI validates the persisted knowledge docs - `.agent/lessons/` (`LESSONS.md` +
+`cases/`), `.agent/architecture/` (`ARCHITECTURE.md` + views + ADRs) including each
+view's `## Scope & Anchors`, and the read-only legacy `.agent/memory/`. Task docs under
+`.agent/tasks/` are only *scanned* read-only for Direction 2 dangling lesson links;
+their own OKF frontmatter is not validated.
+
+Flags: `--lessons-dir`, `--arch-dir`, `--adr-dir`, `--tasks-dir`, `--memory-dir` (path
+overrides for mapped layouts), `--base <git-ref>` (adds a non-blocking
+`Scope & Anchors` drift pre-check), `--only lessons,architecture,memory`, `--json`,
+`--help`. Exit codes: `0` clean, `1` blocking error(s), `2` usage error. The degraded
+no-Node fallback lives in `skills/task-workflow/references/knowledge.md`.
 
