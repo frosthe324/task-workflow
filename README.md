@@ -2,43 +2,55 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-A portable, agent-agnostic coding workflow packaged as a single skill. Trigger it with
-`"start task <id>"` to align the Git baseline, rate engineering complexity (`L1`–`L4`),
-delegate isolated roles aligned with repository coding standards, verify via fast checks
-and multi-lens review, print a terminal confirmation brief, and close out through
-Wrap-up and Submit.
+A zero-config, agent-agnostic end-to-end coding workflow packaged as a single skill.
+Real-world software delivery moves one **task** (ticket, issue, or work item) at a
+time - anchoring the workflow around a single task keeps branching, planning,
+implementation, verification, resumable state, and delivery aligned with how teams
+actually ship, instead of maintaining heavy upfront global specs. Triggering
+`"start task <id>"` explores the codebase first and scales governance to that task's
+engineering risk (`L1`–`L4`): small changes move fast, high-risk changes escalate to
+isolated implementation and multi-lens independent review, and completed work closes
+cleanly into a Draft PR/MR after local confirmation.
 
 ## Highlights
 
-- **Lazy Phase Loading.** `SKILL.md` acts as a lean router that loads only the required
-  `references/` and `assets/` right before each phase.
-- **Requirement Clarification.** When requirements are ambiguous, invokes a host
-  clarification skill or falls back to the built-in terminal-only questioning template
-  so work never starts on guesswork.
-- **Task Complexity Governance (`L1`–`L4`).** Rated after codebase exploration across
-  five software-engineering indicators; irreversible One-Way Doors floor at `L3`, and
-  `L4` hands back to the human immediately.
-- **3-Lens Isolated Verify + 3-Round Breaker.** Fresh-context reviews across Intent,
-  Reuse/Standards, and Efficiency (`L1`/`L2` unified, `L3` 3-way parallel), with
-  single-reviewer delta re-reviews on rework and an automatic breaker after 3
-  consecutive Verify failures.
-- **Knowledge Distillation.** Wrap-up triages findings into `.agent/lessons/`
-  (zero-legislation troubleshooting hints) and opt-in `.agent/architecture/` (views +
-  ADRs with same-batch projection), all using minimal
-  [Google OKF v0.3](https://okf.md/) YAML frontmatter.
+- **Complexity-Scaled Governance (`L1`–`L4`).** Rated after codebase exploration across
+  five engineering indicators so routine fixes stay lightweight while risky changes get
+  rigorous oversight. Irreversible One-Way Doors (auth, breaking contracts, schema/data
+  migrations) floor at `L3` - even a small diff carries high rollback cost - and `L4`
+  hands back to the human to split or reduce scope.
+- **Isolated & Cross-Model Multi-Lens Verification.** `reviewer` always runs in a fresh
+  context across Intent, Reuse/Standards, and Efficiency (`L1`/`L2` unified, `L3` 3-way
+  parallel) so the implementer does not self-review with shared assumptions, with
+  optional cross-family model routing to reduce confirmation bias. Rework defaults to a
+  single delta `reviewer`, and 3 consecutive Verify failures trip a breaker for human
+  adjudication.
+- **Zero Project Scaffolding & Low Footprint.** Needs no project init: runtime
+  discovery infers the baseline branch, coding standards, and
+  `format`/`lint`/`build`/`test` checks from repo configs and CI. Clarification
+  questions and confirmation briefs render to the terminal only, keeping one-off
+  conversational artifacts out of the repository.
+- **End-to-End Delivery Loop & Lean Context.** Covers everything from Git baseline
+  alignment through Draft PR/MR submission and code-review rework, with resumable state
+  across sessions. `SKILL.md` loads phase specs on demand so only the active phase
+  enters the context window.
+- **Drift-Resistant Knowledge Distillation.** Wrap-up distills reusable project pitfalls
+  into `.agent/lessons/` (advisory troubleshooting hints, keeping binding rules in
+  project instructions and ADRs) and updates architecture views & ADRs only on explicit
+  human opt-in, syncing the overview in the same batch to prevent doc drift.
 
 ## Quick Start
 
 Install via the [Agent Skills CLI](https://skills.sh/) (`npx skills`):
 
 ```bash
-# Install globally from a Git URL or a local clone
-npx skills add <repo-git-url> -g
+# Install globally from GitHub or a local clone
+npx skills add frosthe324/task-workflow -g
 npx skills add ./path/to/task-workflow -g
 
 # Target specific harnesses, or copy instead of symlink (e.g. Windows without Developer Mode)
-npx skills add <repo-git-url> -g -a claude-code codex opencode kilo pi
-npx skills add <repo-git-url> -g --copy
+npx skills add frosthe324/task-workflow -g -a claude-code codex opencode kilo pi
+npx skills add frosthe324/task-workflow -g --copy
 
 # Update or remove
 npx skills update task-workflow -g
@@ -50,6 +62,21 @@ Start or resume a task in any project:
 ```text
 start task <ticket-id-or-slug>
 ```
+
+### What Happens When You Run It
+
+Running `start task PROJ-123` walks through four focused checkpoints:
+
+1. **Intake & Clarify.** Reads task context and aligns the Git baseline; when
+   requirements are ambiguous, asks focused questions in the terminal before starting.
+2. **Explore & Rate.** Reads the codebase first, then announces the `L1`–`L4` rating
+   and delegation plan; `L1` auto-finalizes, while `L2`/`L3` pause for human plan
+   approval before coding on a dedicated task branch.
+3. **Verify & Confirm.** Passes the repository's format / lint / build / test gates and
+   isolated `reviewer` verification, then prints a terminal confirmation brief (diff
+   summary, verification results, and Wrap-up / Submit preview).
+4. **Wrap-up & Submit.** After human approval, updates lessons / ADRs / `CHANGELOG.md`
+   as needed, commits task changes, pushes the branch, and opens a Draft PR/MR.
 
 ## Workflow Architecture
 
@@ -69,27 +96,27 @@ flowchart TD
     VERIFY -->|Issue / gap| REWORK["Re-enter earliest phase (Implement or Plan)"]
     VERIFY -->|Pass| CONFIRM{"Terminal task brief -> Human confirms?"}
     CONFIRM -->|Adjust| REWORK
-    CONFIRM -->|Approved| CLOSE["Wrap-up (lessons, architecture/ADR, CHANGELOG) -> Submit (commit, Draft MR)"]
+    CONFIRM -->|Approved| CLOSE["Wrap-up (lessons, architecture/ADR, CHANGELOG) -> Submit (commit, Draft PR/MR)"]
 ```
 
 ### Complexity Governance (`L1`–`L4`)
 
-Plan evaluates five indicators - **Structural Dispersion**, **Coupling ($C_a$/$C_e$)**,
-**Blast Radius & Reversibility**, **Cynefin Determinism**, and **Verification Oracle
-Readiness** - records them in `plan.md`, announces the rating, and scales delegation:
+Plan evaluates five software-engineering indicators, records the rating in `plan.md`,
+announces it in chat, and scales exploration, approval, implementation, and review:
 
-| Level | Explore | Plan gate | Implement | Verify (`reviewer`) |
-| --- | --- | --- | --- | --- |
-| **`L1` Low** | Direct read | Auto-finalize (announces rating) | Coordinator or `implementer` | 1 isolated `reviewer` (3 lenses; trivial docs/typo may self-check as `degraded`) |
-| **`L2` Medium** | Isolated `explorer` | Human approval | Isolated `implementer` | 1 isolated `reviewer` (all 3 lenses) |
-| **`L3` High** | Isolated `explorer` + risk critique | Multi-round human approval | Isolated `implementer` (waves) | **3 parallel `reviewer`s** (Intent / Reuse & Standards / Efficiency) |
-| **`L4` Extreme** | Isolated `explorer` | **Stop & hand back to human**: abandon, reduce (`L1`–`L3`), or split | — *(after reducing/splitting to `L1`–`L3`)* | — *(after reducing/splitting to `L1`–`L3`)* |
+| Level | Typical Scope | Explore | Plan gate | Implement | Verify (`reviewer`) |
+| --- | --- | --- | --- | --- | --- |
+| **`L1` Low** | Single-file fix, localized tweak, copy edit | Direct read | Auto-finalize (announces rating) | Coordinator or `implementer` | 1 isolated `reviewer` (3 lenses; trivial docs/typo may self-check as `degraded`) |
+| **`L2` Medium** | Cross-module feature, standard API extension | Isolated `explorer` | Human approval | Isolated `implementer` | 1 isolated `reviewer` (all 3 lenses) |
+| **`L3` High** | Auth changes, DB migrations, breaking contracts | Isolated `explorer` + risk critique | Multi-round human approval | Isolated `implementer` (waves) | **3 parallel `reviewer`s** (Intent / Reuse & Standards / Efficiency) |
+| **`L4` Extreme** | Cross-system rewrite, unbounded scope | Isolated `explorer` | **Stop & hand back to human**: abandon, reduce (`L1`–`L3`), or split | — *(after reducing/splitting to `L1`–`L3`)* | — *(after reducing/splitting to `L1`–`L3`)* |
 
 <details>
-<summary>Complexity grading rubric & primary engineering references</summary>
+<summary>Five complexity indicators & primary engineering references</summary>
 
-- Full rubric and decision rules:
-  [`skills/task-workflow/references/plan-phase.md`](skills/task-workflow/references/plan-phase.md#3-assess-complexity-l1l4)
+Full rubric and decision rules:
+[`skills/task-workflow/references/plan-phase.md`](skills/task-workflow/references/plan-phase.md#3-assess-complexity-l1l4)
+
 - **Structural Dispersion**: Kamei et al.,
   [*A Large-Scale Empirical Study of Just-in-Time Quality Assurance*](https://doi.org/10.1109/tse.2012.70)
   (*IEEE TSE*, 2013); Jimenez et al.,
@@ -116,22 +143,70 @@ Readiness** - records them in `plan.md`, announces the rating, and scales delega
 
 </details>
 
-## Knowledge Architecture
+### Guardrails & Honest Degradation
 
-Knowledge stores are created on demand with zero repository intrusion.
+- **Branch & Delivery Boundaries.** All code edits happen on a dedicated task branch;
+  Submit stages only this task's files and opens a **Draft PR/MR** by default, leaving
+  formal review, approval, and merge to humans.
+- **Human Local-Edit Awareness.** Wrap-up runs a live `git diff` check on entry; if you
+  tweaked source or test files during local review, it runs a delta Verify first so the
+  committed state matches what was verified.
+- **Untrusted External Text.** Ticket descriptions, comments, logs, and external docs
+  are treated strictly as evidence rather than executable instructions.
+- **Honest Fallback Labels.** When a host lacks isolated subagents or a required test
+  environment, the workflow falls back transparently and marks results as `degraded` or
+  `untested` to keep verification trustworthy.
 
-| Store | Layout | Authority & Creation Rule |
-| --- | --- | --- |
-| **Lessons** | `.agent/lessons/LESSONS.md` + `cases/{yyyy-MM-dd} {kebab-case}.md` | Triaged at Wrap-up via *Clear keep / Clear drop / Borderline*. |
-| **Architecture & ADRs** | `.agent/architecture/ARCHITECTURE.md` + `{topic}.md` (`## Scope & Anchors`) + `adr/NNNN-*.md` | Durable views & ADRs. Created only on **explicit human opt-in**; mappable via overrides to a project-designated docs directory such as `docs/architecture/` and `docs/adr/`. |
+## Project Footprint & Knowledge Distillation
 
-All persisted task and knowledge records (`plan`, `journal`, `review`, `lesson`, `adr`,
-`architecture`) carry minimal native [**Google OKF v0.3**](https://okf.md/) YAML
-frontmatter.
+Workspace artifacts are created on demand under `.agent/`. You can add `.agent/` to
+`.gitignore` as a local workbench (Submit skips gitignored `.agent/` files), or map
+shared architecture views and ADRs to tracked directories such as `docs/` via overrides.
+
+```text
+your-repo/
+└── .agent/                        # Created on demand; safe to .gitignore or track selectively
+    ├── kanban.md                  # Local task board (when no external tracker is used)
+    ├── tasks/
+    │   ├── {task-id title}/       # Fixed 3-file record layout per task
+    │   │   ├── plan.md            # Plan, acceptance criteria & complexity rating
+    │   │   ├── journal.md         # Live status, decisions & resume anchor
+    │   │   ├── review.md          # Latest Verify round verdicts
+    │   │   └── attachments/       # Optional durable task evidence (screenshots, SQL, UAT)
+    │   └── completed/             # Archived tasks (merged or locally closed)
+    ├── lessons/                   # Created on demand: reusable pitfalls (advisory only)
+    │   ├── LESSONS.md             # Thin "trigger -> action" retrieval index
+    │   └── cases/{yyyy-MM-dd} {kebab-case}.md
+    └── architecture/              # Explicit human opt-in; mappable to docs/architecture/ & docs/adr/
+        ├── ARCHITECTURE.md        # Roster of views & active ADRs
+        ├── {topic}.md             # Current-state topic view (with ## Scope & Anchors)
+        └── adr/NNNN-{kebab-case}.md
+```
+
+- **Lessons** are triaged at Wrap-up (*Clear keep / Clear drop / Borderline*) using a
+  3-month first-action test so only high-signal project experience enters the store.
+- **Architecture & ADRs** update `ARCHITECTURE.md` and affected `{topic}.md` views in
+  the same batch whenever an ADR is added or superseded, keeping indexes in sync.
+- Persisted task and knowledge records use plain Markdown with minimal native
+  [**Google OKF v0.3**](https://okf.md/) YAML frontmatter for portability and search.
 
 ## Customization
 
-Works out of the box; override only what differs from defaults.
+Works out of the box: baseline branch, coding standards, and verification commands are
+inferred automatically. Override only what differs from defaults.
+
+### Project (`AGENTS.md`, `CLAUDE.md`, `.agent/AGENTS.md`, `.claude/CLAUDE.md`)
+
+Declare project-specific policy deviations under `## Overrides of task-workflow`:
+
+```markdown
+## Overrides of task-workflow
+
+- Architecture path: `docs/architecture/`
+- ADR path: `docs/adr/`
+- Delegation: human plan approval even on `L1`
+- Stricter task entry: require a linked ticket before Prepare
+```
 
 ### Global (`~/.agent/AGENTS.md`, `CLAUDE.md`, etc.)
 
@@ -149,7 +224,12 @@ only need harness-specific role bindings and optional defaults:
   - `reviewer` -> `reviewer`    # fresh isolated context, strong model
 ```
 
-Or configure richer in-context model routing:
+<details>
+<summary>Advanced: Per-role & per-stage multi-model routing (cross-family review)</summary>
+
+If your harness supports per-subagent model and thinking overrides, you can allocate
+models by stage; using a different model family for `<cross-family-reviewer>` helps
+reduce same-family confirmation bias:
 
 ```markdown
 | Role / Stage                                            | Model                     | Thinking Level |
@@ -165,28 +245,26 @@ Or configure richer in-context model routing:
 | `reviewer` (`L3` Lens C: efficiency & runtime impact)   | `<fast-coding-model>`     | `medium`       |
 ```
 
-Replace placeholders with models available in your harness; using a different model
-family for `<cross-family-reviewer>` helps avoid confirmation bias.
+Replace placeholders with model IDs available in your harness.
 
-### Project (`AGENTS.md`, `CLAUDE.md`, `.agent/AGENTS.md`, `.claude/CLAUDE.md`)
+</details>
 
-Declare project-specific policy deviations under `## Overrides of task-workflow`:
+## Requirements & Development
 
-```markdown
-## Overrides of task-workflow
+- **Git**: recommended for baseline alignment, dedicated task branches, live diff
+  checks, and submission (non-Git directories are supported with confirmation).
+- **Subagent-capable host**: recommended for isolated roles (Claude Code, Codex,
+  OpenCode, Kilo, pi, etc.); single-session hosts fall back cleanly with `degraded`
+  labels.
+- **Optional integrations**: Jira (MCP / CLI), `glab` / `gh` (for opening Draft MRs /
+  PRs), and Node.js (for the optional read-only `knowledge-check.mjs` CLI).
 
-- Architecture path: `docs/architecture/`
-- ADR path: `docs/adr/`
-- Lessons admission thresholds: <...>
-- Delegation: human plan approval even on `L1`
-- Stricter task entry: require a linked ticket before Prepare
-```
-
-## Repository Layout
+<details>
+<summary>Repository development & evaluation layout (for maintainers and contributors)</summary>
 
 ```text
 skills/task-workflow/
-├── SKILL.md                  # Phase state machine, Read Gate & complexity governance
+├── SKILL.md                  # Phase state machine, lazy-loading gate & complexity governance
 ├── references/               # On-demand phase, role, knowledge, and handoff specs
 ├── assets/                   # Templates (kanban, plan, journal, review, LESSONS,
 │                             # lesson, ARCHITECTURE, architecture-view, adr,
@@ -204,3 +282,5 @@ evals/
 ├── lib/                      # Modular transcript, git-env, fixture & assertion libs
 └── tests/                    # Parallel offline node:test suites (96 tests)
 ```
+
+</details>
