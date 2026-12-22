@@ -32,10 +32,16 @@ explicit opt-in for records `caveman` otherwise leaves in prose).
     .agent/tasks/{task-id title}/    # or {yyyy-MM-dd title} without an external ID
     ├── plan.md      # plan, acceptance criteria, complexity spec (OKF frontmatter)
     ├── journal.md   # live record (OKF frontmatter; see Journal sections)
-    └── review.md    # verify-phase verdicts (OKF frontmatter)
+    ├── review.md    # latest Verify round verdicts, overwritten in place (OKF frontmatter)
+    └── attachments/ # optional durable task-specific evidence (referenced by relative path)
 
     .agent/tasks/completed/          # archive (merged or locally closed)
     .agent/kanban.md                 # local board
+
+Task-directory artifact policy:
+- Write ephemeral build and test outputs (`bin/`, `obj/`, `.dll`, `.trx`) and large raw logs only to the OS temp directory, never anywhere under `.agent/tasks/{task}/`, including `attachments/`.
+- Store durable task-specific evidence and user-requested attachments (e.g., test screenshots, task-specific SQL scripts, or UAT runbooks) only in `.agent/tasks/{task}/attachments/`; reference them by relative path from the relevant workflow record. The temp-only rule still applies.
+- Use only `plan.md`, `journal.md`, and `review.md` as workflow records; never create competing or duplicate records (e.g., `handoff.md`, `todo.md`, `notes.md`, alternate review files, or translated mirrors), even in `attachments/`.
 
 On-demand knowledge (see `references/knowledge.md`): `.agent/lessons/` (`LESSONS.md` +
 `cases/`, advisory only - zero legislative authority) and `.agent/architecture/`
@@ -65,8 +71,9 @@ To resume a task that already has a directory:
 
 1. Take a fresh local snapshot (`git status --short && git log --oneline -5`; non-Git:
    note the VCS state). Resume runs no intake and no automatic branch switch or pull.
-2. Read `## Status` and `## handoff notes` in its `journal.md`; `## Status` is
-   authoritative.
+2. Read the top 3 sections of its `journal.md` first: `## Status`,
+   `## Pending verification / decisions`, and `## handoff notes`. `## Status` and live
+   workspace state are authoritative - stale handoffs never override them.
 3. Re-enter the state machine at the phase `## Status` names.
 
 ## State machine
@@ -184,18 +191,18 @@ is the host's concern.
 
 ## Journal sections
 
-`journal.md` is the coordinator's live record and the resume anchor:
+`journal.md` is the coordinator's live record and the resume anchor (top 3 sections =
+Resume hot zone; `## Log` at the bottom = append-only audit trail):
 
-- `## Status` - phase + round + complexity (+ MR link once submitted); single source
-  of truth for task location.
-- `## Decisions` / `## Findings` - complexity rationale, architecture choices, settled
-  decisions; intake summary, baseline provenance, exploration output.
-- `## Pending verification / decisions` - unresolved items. Never lose this list.
-- `## Log` - append-only, one block per round (including `Re-entry` and `Dispatched`
-  counts/models); `## handoff notes` - before a session ends with work unfinished
-  (`references/handoff-notes.md`).
-
-Findings, test evidence, and the MR link land here - no side files.
+- `## Status` - authoritative Phase, monotonic global `Round`, Complexity, and MR;
+  must stay in sync whenever `## Log` or `## handoff notes` updates.
+- `## Pending verification / decisions` - open items only; remove when closed.
+- `## handoff notes` - strictly overwrite-in-place before an unfinished session ends
+  (`references/handoff-notes.md`); references pending items instead of copying them.
+- `## Decisions` / `## Findings` - settled choices that alter subsequent work;
+  still-valid facts and `path:line` anchors only (no raw transcripts or copied tables).
+- `## Log` - append-only at the bottom, one block per round (`Re-entry`, `Dispatched`,
+  actions, detours, commands, exit codes, decisive 3-5 line outputs, relative links).
 
 ## Project overrides
 
@@ -210,13 +217,11 @@ exact heading `## Overrides of task-workflow`:
 - stricter task-entry or publication defaults.
 
 Protected invariants overrides cannot silently bypass: zero-guessing on ambiguous
-requirements, `L2`/`L3` human plan approval, the `L4` escalation gate (hand back to
-human to abandon, reduce to `L1`–`L3`, or split - never enter Implement directly as
-`L4`), the Implement entry gate (clean tree, dedicated task branch, finalized plan;
-non-VCS confirmation), the `implementer` completion gate on configured checks, human
-local confirmation before Wrap-up/Submit, role write contracts in `references/roles.md`,
-honest degraded and `untested` labels, and the host's permission model. An override
-conflicting with a protected rule is unresolved: ask the human.
+requirements, `L2`/`L3` human plan approval, the `L4` escalation gate, the Implement
+entry gate (clean tree, dedicated task branch, finalized plan; non-VCS confirmation),
+the `implementer` completion gate, human local confirmation before Wrap-up/Submit,
+`references/roles.md` write contracts, honest degraded/`untested` labels, and the host's
+permission model. Conflicting overrides are unresolved: ask the human.
 
 ## Session end
 

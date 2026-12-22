@@ -232,6 +232,10 @@ export function parseJsonLines(text) {
 }
 
 function messageTimestampToIso(value) {
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
+  }
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   return new Date(value).toISOString();
 }
@@ -254,14 +258,44 @@ function collectPathHints(name, args) {
   return [...new Set(hints)];
 }
 
+function firstFiniteNumber(obj, keys) {
+  for (const key of keys) {
+    const value = obj[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+  }
+  return 0;
+}
+
 function usageTokens(usage) {
   if (!usage || typeof usage !== 'object') return 0;
-  if (typeof usage.totalTokens === 'number' && usage.totalTokens > 0) return usage.totalTokens;
-  const sum = ['input', 'output', 'cacheRead', 'cacheWrite'].reduce(
-    (total, key) => total + (typeof usage[key] === 'number' ? usage[key] : 0),
-    0,
-  );
-  return sum;
+  for (const totalKey of ['totalTokens', 'total_tokens']) {
+    const value = usage[totalKey];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  }
+  const input = firstFiniteNumber(usage, ['input', 'inputTokens', 'input_tokens', 'prompt_tokens']);
+  const output = firstFiniteNumber(usage, ['output', 'outputTokens', 'output_tokens', 'completion_tokens']);
+  const cacheRead = firstFiniteNumber(usage, [
+    'cacheRead',
+    'cacheReadTokens',
+    'cache_read',
+    'cache_read_input_tokens',
+  ]);
+  const cacheWrite = firstFiniteNumber(usage, [
+    'cacheWrite',
+    'cacheWriteTokens',
+    'cache_write',
+    'cache_creation_input_tokens',
+  ]);
+  return input + output + cacheRead + cacheWrite;
+}
+
+function maxUsageTokens(...candidates) {
+  let best = 0;
+  for (const candidate of candidates) {
+    const tokens = usageTokens(candidate);
+    if (tokens > best) best = tokens;
+  }
+  return best;
 }
 
 function normalizeArgs(value) {
@@ -299,6 +333,10 @@ export function summarizeEvents({ events, prompt = null, slice = null, rawLength
   const readPaths = [];
   const bashCommands = [];
   let totalTokens = 0;
+  let pendingMessageTokens = 0;
+  let inFlightAssistant = false;
+  let lastAssistantTokens = 0;
+  let lastAgentEndMessages = null;
   let assistantTurns = 0;
   let turnEnds = 0;
   let errors = 0;
@@ -311,17 +349,58 @@ export function summarizeEvents({ events, prompt = null, slice = null, rawLength
     if (!endIso || iso > endIso) endIso = iso;
   };
 
+  const flushPendingTokens = () => {
+    if (pendingMessageTokens > 0) {
+      totalTokens += pendingMessageTokens;
+      pendingMessageTokens = 0;
+    }
+    inFlightAssistant = false;
+  };
+
   for (const event of events) {
     switch (event.type) {
       case 'session': {
         if (typeof event.timestamp === 'string') touchTime(event.timestamp);
         break;
       }
+      case 'turn_start': {
+        flushPendingTokens();
+        lastAssistantTokens = 0;
+        break;
+      }
+      case 'message_start': {
+        const message = event.message ?? {};
+        if (message.role === 'assistant') {
+          flushPendingTokens();
+          inFlightAssistant = true;
+          lastAssistantTokens = 0;
+          const startTokens = maxUsageTokens(message.usage, event.usage);
+          if (startTokens > pendingMessageTokens) pendingMessageTokens = startTokens;
+          touchTime(messageTimestampToIso(message.timestamp ?? event.timestamp));
+        }
+        break;
+      }
+      case 'message_update': {
+        inFlightAssistant = true;
+        const updateTokens = maxUsageTokens(
+          event.usage,
+          event.message?.usage,
+          event.assistantMessageEvent?.message?.usage,
+        );
+        if (updateTokens > pendingMessageTokens) pendingMessageTokens = updateTokens;
+        touchTime(messageTimestampToIso(event.message?.timestamp ?? event.timestamp));
+        break;
+      }
       case 'message_end': {
         const message = event.message ?? {};
         if (message.role === 'assistant') {
           assistantTurns += 1;
-          totalTokens += usageTokens(message.usage);
+          const endTokens = maxUsageTokens(message.usage, event.usage);
+          const finalized = endTokens > 0 ? endTokens : pendingMessageTokens;
+          totalTokens += finalized;
+          lastAssistantTokens = finalized;
+          pendingMessageTokens = 0;
+          inFlightAssistant = false;
           const blocks = Array.isArray(message.content) ? message.content : [];
           if (typeof message.content === 'string') assistantTexts.push(message.content);
           for (const block of blocks) {
@@ -348,10 +427,33 @@ export function summarizeEvents({ events, prompt = null, slice = null, rawLength
       }
       case 'turn_end': {
         turnEnds += 1;
+        const message = event.message ?? {};
+        if (message.role === 'assistant') {
+          const turnTokens = maxUsageTokens(message.usage, event.usage);
+          if (inFlightAssistant) {
+            const finalized = turnTokens > 0 ? turnTokens : pendingMessageTokens;
+            totalTokens += finalized;
+            pendingMessageTokens = 0;
+            inFlightAssistant = false;
+          } else if (lastAssistantTokens === 0 && turnTokens > 0) {
+            totalTokens += turnTokens;
+          }
+          touchTime(messageTimestampToIso(message.timestamp ?? event.timestamp));
+        }
+        lastAssistantTokens = 0;
         for (const result of Array.isArray(event.toolResults) ? event.toolResults : []) {
           if (!result || typeof result !== 'object' || !result.toolCallId) continue;
           recordOutcome(toolCallOutcomes, result.toolCallId, result.isError);
         }
+        break;
+      }
+      case 'compaction_end': {
+        const compactTokens = maxUsageTokens(event.result?.usage, event.usage);
+        if (compactTokens > 0) totalTokens += compactTokens;
+        break;
+      }
+      case 'agent_end': {
+        if (Array.isArray(event.messages)) lastAgentEndMessages = event.messages;
         break;
       }
       case 'tool_execution_start': {
@@ -377,6 +479,15 @@ export function summarizeEvents({ events, prompt = null, slice = null, rawLength
       }
       default:
         break;
+    }
+  }
+
+  // Flush any in-flight assistant turn cut off by a timeout or abrupt exit before
+  // `message_end` / `turn_end` could be emitted.
+  flushPendingTokens();
+  if (totalTokens === 0 && Array.isArray(lastAgentEndMessages)) {
+    for (const message of lastAgentEndMessages) {
+      if (message?.role === 'assistant') totalTokens += usageTokens(message.usage);
     }
   }
 

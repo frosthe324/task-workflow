@@ -705,3 +705,129 @@ test('run-eval.mjs exports a snapshot of an arbitrary skill ref', () => {
     assert.equal(fromSnapshot.replace(/\r\n/g, '\n'), fromRef.replace(/\r\n/g, '\n'), `${relative} differs`);
   }
 });
+
+test('transcript parser accumulates streamed/partial tokens on timeout without double-counting', () => {
+  // Turn 1 completes with message_update + message_end + turn_end (must NOT double-count).
+  // Turn 2 ends with stopReason=error and zeroed message_end usage (must fall back to message_update).
+  // Turn 3 is killed mid-stream by a timeout after message_update with a truncated trailing line.
+  // Plus a compaction_end usage event and snake_case usage keys.
+  const jsonl = [
+    JSON.stringify({
+      type: 'session',
+      version: 3,
+      id: 'timeout-probe',
+      timestamp: '2026-12-01T10:00:00.000Z',
+      cwd: '/sandbox/repo',
+    }),
+    JSON.stringify({ type: 'turn_start' }),
+    JSON.stringify({
+      type: 'message_start',
+      message: { role: 'assistant', content: [], timestamp: Date.parse('2026-12-01T10:00:01.000Z') },
+    }),
+    JSON.stringify({
+      type: 'message_update',
+      usage: { input: 800, output: 100, cacheRead: 0, cacheWrite: 0, totalTokens: 900 },
+      assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'Checking...' },
+    }),
+    JSON.stringify({
+      type: 'message_end',
+      message: {
+        role: 'assistant',
+        usage: { input: 800, output: 200, cacheRead: 0, cacheWrite: 0, totalTokens: 1000 },
+        stopReason: 'toolUse',
+        content: [{ type: 'toolCall', id: 'c1', name: 'read', arguments: { path: 'a.md' } }],
+        timestamp: Date.parse('2026-12-01T10:00:05.000Z'),
+      },
+    }),
+    JSON.stringify({
+      type: 'turn_end',
+      message: {
+        role: 'assistant',
+        usage: { input: 800, output: 200, totalTokens: 1000 },
+      },
+      toolResults: [{ toolCallId: 'c1', isError: false }],
+    }),
+    JSON.stringify({
+      type: 'compaction_end',
+      reason: 'threshold',
+      result: { usage: { input_tokens: 300, output_tokens: 50, cache_read_input_tokens: 50 } },
+    }),
+    JSON.stringify({ type: 'turn_start' }),
+    JSON.stringify({
+      type: 'message_start',
+      message: { role: 'assistant', content: [], timestamp: Date.parse('2026-12-01T10:00:10.000Z') },
+    }),
+    JSON.stringify({
+      type: 'message_update',
+      usage: { input: 1000, output: 250, totalTokens: 1250 },
+      assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'Retrying...' },
+    }),
+    JSON.stringify({
+      type: 'message_end',
+      message: {
+        role: 'assistant',
+        usage: { input: 0, output: 0, totalTokens: 0 },
+        stopReason: 'error',
+        content: [],
+        timestamp: Date.parse('2026-12-01T10:00:12.000Z'),
+      },
+    }),
+    JSON.stringify({ type: 'turn_start' }),
+    JSON.stringify({
+      type: 'message_start',
+      message: { role: 'assistant', content: [], timestamp: Date.parse('2026-12-01T10:00:15.000Z') },
+    }),
+    JSON.stringify({
+      type: 'message_update',
+      usage: { input: 1500, output: 100, totalTokens: 1600 },
+      assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'Partial ' },
+    }),
+    JSON.stringify({
+      type: 'message_update',
+      usage: { input: 1500, output: 350, totalTokens: 1850 },
+      assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: 'before timeout' },
+    }),
+    '{"type":"message_update","usage":{"input":1500', // truncated by SIGKILL/taskkill on timeout
+  ].join('\n');
+
+  const parsed = parseTranscriptJsonl(jsonl, { prompt: 'timeout test', slice: 'legacy-memory-compat' });
+  // 1000 (turn 1) + 400 (compaction_end snake_case) + 1250 (turn 2 fallback) + 1850 (turn 3 EOF flush) = 4500
+  assert.equal(parsed.timing.total_tokens, 4500);
+  assert.equal(parsed.metrics.errors_encountered, 1);
+  assert.equal(parsed.malformed.length, 1);
+  assert.equal(parsed.timing.duration_ms, 15000);
+
+  // Also verify turn_end recovery when message_end omitted usage altogether, and that a
+  // zeroed event.usage object does not shadow a non-zero message.usage.
+  const turnEndOnly = [
+    JSON.stringify({
+      type: 'message_update',
+      usage: { input: 0, output: 0, totalTokens: 0 },
+      message: { usage: { input: 200, output: 50, totalTokens: 250 } },
+    }),
+    JSON.stringify({
+      type: 'message_end',
+      message: { role: 'assistant', stopReason: 'stop', content: [{ type: 'text', text: 'ok' }] },
+    }),
+    JSON.stringify({
+      type: 'turn_end',
+      message: { role: 'assistant', usage: { total_tokens: 777 } },
+      toolResults: [],
+    }),
+  ].join('\n');
+  // message_end fell back to message_update (250); turn_end does not double-count.
+  assert.equal(parseTranscriptJsonl(turnEndOnly).timing.total_tokens, 250);
+
+  const turnEndFallbackOnly = [
+    JSON.stringify({
+      type: 'message_end',
+      message: { role: 'assistant', stopReason: 'stop', content: [{ type: 'text', text: 'ok' }] },
+    }),
+    JSON.stringify({
+      type: 'turn_end',
+      message: { role: 'assistant', usage: { total_tokens: 777 } },
+      toolResults: [],
+    }),
+  ].join('\n');
+  assert.equal(parseTranscriptJsonl(turnEndFallbackOnly).timing.total_tokens, 777);
+});

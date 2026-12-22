@@ -1,128 +1,100 @@
 # Project Knowledge Maintenance
 
-Project knowledge lives in two local-first directories under `.agent/`, created **on
-demand** (never pre-create empty directories or empty index files):
+Project knowledge lives in two on-demand directories under `.agent/` (never pre-create
+empty directories or indexes):
 
 1. **`.agent/lessons/`** - conditional troubleshooting hints and debugging judgments:
    - **Judgment layer**: `.agent/lessons/LESSONS.md` (`assets/LESSONS.md`, no frontmatter)
-     - thin "when X -> do Y" index; sole retrieval entry point.
+     - thin "when X -> do Y" retrieval index.
    - **Evidence layer**: `.agent/lessons/cases/{yyyy-MM-dd} {kebab-case}.md`
-     (`assets/lesson.md`) - full trigger context, reasoning, and examples.
-   - **Zero legislative authority (hard red line).** Lessons are advisory hints only.
-     They never add hard obligations, override acceptance criteria, or block Verify.
-     Binding rules belong in project instructions (`AGENTS.md` / `CLAUDE.md`), accepted
-     ADRs, or formal coding-standard docs.
+     (`assets/lesson.md`) - trigger context, reasoning, and examples.
+   - **Zero legislative authority (hard red line).** Advisory hints only; never add
+     obligations, override acceptance criteria, or block Verify. Binding rules belong in
+     project instructions (`AGENTS.md` / `CLAUDE.md`), accepted ADRs, or coding standards.
 2. **`.agent/architecture/`** - durable architectural decisions and current-state views:
    - **Index**: `.agent/architecture/ARCHITECTURE.md` (`assets/ARCHITECTURE.md`, no
-     frontmatter) - thin roster of current-state views and active ADRs.
-   - **Current-state views**: `.agent/architecture/{topic}.md`
-     (`assets/architecture-view.md`) - subsystem boundaries (`## Scope & Anchors`),
-     current state, active decisions, and non-goals.
-   - **ADRs**: `.agent/architecture/adr/{NNNN}-{kebab-case}.md` (`assets/adr.md`) -
-     durable architectural choices and trade-offs.
+     frontmatter) - thin roster of views and active ADRs.
+   - **Views**: `.agent/architecture/{topic}.md` (`assets/architecture-view.md`) -
+     `## Scope & Anchors`, current state, active decisions, non-goals.
+   - **ADRs**: `.agent/architecture/adr/{NNNN}-{kebab-case}.md` (`assets/adr.md`).
 
-**No `.agent/standards/`.** Coding standards are resolved via the 3-layer discovery in
-`references/plan-phase.md` (repo docs/configs -> declared external source/skill ->
-community fallback). Never create `.agent/standards/`.
+**No `.agent/standards/`.** Coding standards use the 3-layer discovery in
+`references/plan-phase.md`.
 
-**Path mapping (`## Overrides of task-workflow`).** Projects may map architecture and
-ADR paths to tracked repo folders (for example `Architecture path: docs/architecture/`,
-`ADR path: docs/adr/`). When mapped, honor the target repo's existing ADR numbering
-convention rather than forcing a conflicting prefix. Whether the stores are git-tracked
-or gitignored is the repository's choice; when untracked, notes are local to this
-checkout (state so when relevant).
+**Path mapping (`## Overrides of task-workflow`).** Projects may map architecture/ADR
+paths (e.g. `docs/architecture/`, `docs/adr/`); honor the repo's existing ADR numbering.
+Git-tracked vs. gitignored is the repo's choice (note local-only scope when untracked).
 
 ## Pure native OKF v0.3 frontmatter contract
 
-All persisted knowledge docs (`lesson`, `adr`, `architecture`) and task docs (`plan`,
+Persisted knowledge docs (`lesson`, `adr`, `architecture`) and task docs (`plan`,
 `journal`, `review`) use strictly native Google OKF v0.3 YAML frontmatter:
 
 - **Native keys only**: `type`, `status` (compiled docs only), `tags`, and optional
-  `superseded_by` (paired **only** with `status: deprecated`). Never add non-standard
-  bare keys (`anchors`, `id`, `topic`, `adrs`, `supersedes`, `graduated_to`, etc.) to
-  frontmatter.
-- **Native `status` enum only**: `draft | stable | deprecated` (for ADRs: `proposed` ->
-  `draft`, `accepted` -> `stable`, `superseded` -> `deprecated`).
-- **Lightweight-YAML safety**: inside `--- ... ---`, use `#` comments on their own
-  lines only (never HTML `<!-- -->`), single scalar enum values (never `draft | stable`),
-  and quote paths or strings containing `: ` or `#`.
+  `superseded_by` (**only** with `status: deprecated`). Never add non-standard bare keys
+  (`anchors`, `id`, `topic`, `adrs`, `supersedes`, `graduated_to`, etc.).
+- **Native `status` enum**: `draft | stable | deprecated` (ADRs: `proposed` -> `draft`,
+  `accepted` -> `stable`, `superseded` -> `deprecated`).
+- **YAML safety**: inside `--- ... ---`, use `#` comments on own lines only (no HTML
+  `<!-- -->`), single scalar values, and quote strings containing `: ` or `#`.
 - **Exempt (no frontmatter)**: `LESSONS.md`, `ARCHITECTURE.md`, `kanban.md`,
   `completed-index.md`, `task-summary.md`, `clarify-questions.md`. Legacy header-less
-  task docs remain readable as-is without forced rewrites.
+  task docs stay readable as-is.
 
 ## Read-only legacy `.agent/memory/` probe
 
 Whenever `.agent/memory/MEMORY.md` exists - **even if `.agent/lessons/` also exists** -
-treat it strictly as a **read-only** legacy store:
+treat it as strictly **read-only**:
 
-- Read `MEMORY.md` (and linked cases on demand) during **Prepare**, **Retrieve**, and
-  **Wrap-up dedup** so prior judgments are not stranded.
-- **Never** edit, rename, delete, or auto-migrate files inside `.agent/memory/`; write
-  every new lesson into `.agent/lessons/` (`LESSONS.md` + `cases/`).
-- Report pre-existing anomalies as **non-blocking**; a dedicated migration workflow
-  picks them up later.
+- Read `MEMORY.md` (and linked cases on demand) in **Prepare**, **Retrieve**, and
+  **Wrap-up dedup**.
+- **Never** edit, rename, delete, or auto-migrate `.agent/memory/`; write all new
+  lessons to `.agent/lessons/`.
+- Report pre-existing anomalies as **non-blocking**.
 
-## Three actions
+## When to act
 
-| Situation | Action |
-|---|---|
-| You have a qualified lesson or approved architectural decision to record | [Write a lesson](#write-a-lesson) / [Architecture & ADRs](#architecture--adrs-write--projection-sync) |
-| You are about to plan/implement and want prior lessons or architecture context | [Retrieve](#retrieve) |
-| The user asks to clean up lessons, or a health-check trigger is met | [Health check](#health-check) |
-
-**When to write**: at **task wrap-up**, not mid-conversation - batch review reveals
-cross-observation relationships and avoids hollow truisms. Mid-task observations go into
-`.agent/tasks/{task}/journal.md`; orchestration lives in [`wrap-up.md`](wrap-up.md).
+- **Write** at task **Wrap-up** (`wrap-up.md`), never mid-conversation (mid-task notes go
+  to `journal.md`): [Write a lesson](#write-a-lesson) /
+  [Architecture & ADRs](#architecture--adrs-write--projection-sync).
+- **Retrieve** before planning/implementing: [Retrieve](#retrieve).
+- **Maintain** when user asks or a trigger fires: [Health check](#health-check).
 
 ---
 
 ## Write a lesson
 
-Every lesson write must land in **both layers** (`cases/` file + `LESSONS.md` index);
-writing only one equals not writing.
+Every lesson write must land in **both layers** (`cases/` file + `LESSONS.md` index).
 
 ### First: does it qualify?
 
-Worth writing: **reusable project-bound pitfalls, trade-offs, debugging judgments.** Do
-**not** write:
+Write only **reusable project-bound pitfalls, trade-offs, and debugging judgments**. Skip
+task progress/status/temporary conventions (`plan.md` / `journal.md`), code structure or
+file lists (VCS remembers), and personal project-agnostic habits.
 
-- Current progress, task status, release notes, task-only temporary conventions - those
-  stay in `plan.md` / `journal.md`.
-- Expiring topic numbers or routine code structure / file lists - VCS remembers.
-- Personal, project-agnostic habits - keep in user global instructions, not `.agent/`.
-
-**3-month first-action test:** three months from now, in a similar situation, will this
-change the first action? If not, drop it. Apply the 3-tier **experience vs. burden** gate
-in [`wrap-up.md`](wrap-up.md) (Clear keep / Clear drop / Borderline for human call), and
-dedup against `LESSONS.md` plus read-only `.agent/memory/MEMORY.md` if present.
+**3-month first-action test:** will this change the first action 3 months from now? If
+not, drop it. Apply the 3-tier gate in [`wrap-up.md`](wrap-up.md) (Clear keep / Clear
+drop / Borderline) and dedup against `LESSONS.md` + read-only `.agent/memory/MEMORY.md`.
 
 ### File and structure
 
 - Path: `.agent/lessons/cases/{yyyy-MM-dd} {kebab-case-entry}.md`.
-- Schema: copy `assets/lesson.md` (single source of truth - native OKF frontmatter
-  `type: lesson`, `status: stable`, `tags: []`, title, and the four verbatim headings
-  `## Trigger context`, `## Pitfalls & strategy`, `## Why it's worth remembering`,
-  `## How to judge next time`). None are skippable.
-- **Filename, `# Title`, and current conclusion must agree** (a drifted filename routes
-  searchers to the wrong conclusion).
-- **`## Trigger context` is immutable once written.** Never edit it later; it preserves
-  the original evidence that allows a conclusion to be overturned cleanly.
+- Schema: copy `assets/lesson.md` (`type: lesson`, `status: stable`, `tags: []`, title,
+  and all four verbatim headings: `## Trigger context`, `## Pitfalls & strategy`,
+  `## Why it's worth remembering`, `## How to judge next time`).
+- **Filename, `# Title`, and conclusion must agree.**
+- **`## Trigger context` is immutable** once written.
 
 ### Update `LESSONS.md` in the same batch
 
-Immediately after writing the case file (creating `.agent/lessons/LESSONS.md` from
-`assets/LESSONS.md` on the first lesson):
+Create `.agent/lessons/LESSONS.md` from `assets/LESSONS.md` on the first lesson, then:
 
-1. File under an existing topic in `LESSONS.md` (open a new topic only when none fits;
-   avoid single-case sections).
-2. Distill **at least one** judgment from `## How to judge next time` (URL-encode the
-   space in the link destination with `%20`, or wrap in `<...>`):
+1. File under an existing topic (open a new topic only if none fits; avoid single-case
+   sections).
+2. Add at least one concise `"trigger -> action"` judgment from `## How to judge next
+   time` (keep mechanisms in the case file; encode spaces as `%20` or wrap in `<...>`):
    `- trigger scenario -> what to do. -> [{yyyy-MM-dd} {kebab-case}.md](cases/{yyyy-MM-dd}%20{kebab-case}.md)`.
-   One case may yield multiple judgment lines.
-3. Keep judgment lines concise ("trigger -> action" only); mechanism explanations stay
-   in the case file so progressive disclosure does not degrade.
-4. Mark status only on exception (`graduated`, `fixed & verified`, `overturned`).
-   Valid-by-default entries carry no extra status tag.
+3. Mark status only on exception (`graduated`, `fixed & verified`, `overturned`).
 
 ### Self-check: establish baseline first, then check
 
@@ -184,142 +156,96 @@ assuming a skipped write.
 
 ## Architecture & ADRs: Write & Projection Sync
 
-Writing or updating `.agent/architecture/` (or project-mapped `docs/architecture/` /
-`docs/adr/`) always requires **explicit human opt-in** at `[Human Confirm]` or Wrap-up
-(confirming delivery alone skips unnamed opt-in items).
+Writing `.agent/architecture/` (or mapped paths) always requires **explicit human opt-in**
+at `[Human Confirm]` or Wrap-up (confirming delivery alone skips unnamed opt-in items).
 
 ### Write-time same-batch projection
 
-1. **Write ADR** from `assets/adr.md` (`type: adr`, `status: stable` when accepted or
-   `status: draft` when still proposed, `tags: []`). Honor the target repo's ADR
-   numbering when mapped via `## Overrides of task-workflow`.
-2. **`status: draft` ADRs are proposals only.** A `draft` ADR must **not** enter
-   `ARCHITECTURE.md`'s `## Active ADR Roster`, must **not** update current-state
-   `{topic}.md` views, and must **not** mark any prior ADR `status: deprecated`.
-3. **Same-batch projection runs only when an ADR is accepted as `status: stable`**
-   (creating `ARCHITECTURE.md` from `assets/ARCHITECTURE.md` on demand):
-   - **Update `ARCHITECTURE.md`** under `## Active ADR Roster` (and
-     `## Current-State Views` if a view was added).
-   - **Sync existing `{topic}.md` view**: if a view already covers this topic, update
-     `## Current State` and `## Active Decisions` in the same batch.
-   - **Superseding an old ADR**:
-     - Set the old ADR's frontmatter to `status: deprecated` and add
-       `superseded_by: <path-to-new-adr>` (quote if path contains `: ` or `#`).
-     - Record `> Supersedes: ADR-{old}` in the new ADR body.
-     - Update `ARCHITECTURE.md` and **remove the old decision** from `{topic}.md`'s
-       `## Active Decisions`, replacing it with the new ADR.
+1. **Write ADR** from `assets/adr.md` (`type: adr`, `status: stable` accepted / `draft`
+   proposed, `tags: []`), honoring mapped repo ADR numbering.
+2. **`status: draft` ADRs** are proposals only: never add to `ARCHITECTURE.md`'s
+   `## Active ADR Roster`, never update `{topic}.md`, never deprecate prior ADRs.
+3. **Same-batch projection (`status: stable` only)** (create `ARCHITECTURE.md` from
+   `assets/ARCHITECTURE.md` on demand):
+   - Update `ARCHITECTURE.md` `## Active ADR Roster` (and `## Current-State Views` if a
+     view was added).
+   - Sync existing `{topic}.md` `## Current State` and `## Active Decisions`.
+   - **When superseding an old ADR**: set old ADR to `status: deprecated` +
+     `superseded_by: <new-adr-path>` (quoted if `: ` or `#`), note `> Supersedes:
+     ADR-{old}` in the new ADR body, update `ARCHITECTURE.md`, and replace the old entry
+     in `{topic}.md`'s `## Active Decisions`.
 
 ### Deterministic opt-in view creation triggers
 
-Propose creating a new current-state view `{topic}.md` from
-`assets/architecture-view.md` (body `## Scope & Anchors` = fixed bullet list of repo
-paths/globs, never `anchors:` frontmatter) **only** when one trigger holds:
-
-- `>= 2` ADRs share the same topic or tag and no view exists for it yet;
-- an `L3` task establishes or reshapes a major architectural boundary; or
-- the human explicitly requests a topic view.
+Propose creating `{topic}.md` from `assets/architecture-view.md` (body `## Scope &
+Anchors` bullet list, never `anchors:` frontmatter) **only** when: `>= 2` ADRs share a
+topic/tag with no view yet, an `L3` task establishes/reshapes a major boundary, or the
+human explicitly requests one.
 
 ### No-ADR `Scope & Anchors` drift reverse sync
 
-Code can evolve without a new ADR. During **Verify** (re-checked in **Wrap-up** before
-writing architecture docs), when `{topic}.md` views exist:
-
-1. Compare the full candidate change set - `git diff --no-renames --name-only <base>`
-   (committed, staged, and unstaged against `<base>`) plus newly added untracked
-   source/config/doc paths from `git status --short -uall` - against each view's
-   `## Scope & Anchors` paths/globs.
-2. If touched files overlap a view's anchors without an ADR already updating it, check
-   whether invariants, boundaries, or owned paths in `## Current State` /
-   `## Scope & Anchors` drifted.
-3. If drifted, queue an **opt-in** view refresh in `[Human Confirm]` / Wrap-up (never
-   edit architecture views during Verify, and never silently edit `{topic}.md` in
-   Wrap-up without explicit human opt-in).
-
-`node <skill-dir>/scripts/knowledge-check.mjs --base <git-ref>` performs steps 1-2
-read-only and reports `arch-anchor-drift` as a **non-blocking** warning.
+During **Verify** (re-checked in **Wrap-up** before architecture writes), if `{topic}.md`
+views exist: compare `git diff --no-renames --name-only <base>` plus newly added
+untracked task files from `git status --short -uall` against each view's `## Scope &
+Anchors`. If touched files overlap without an ADR and boundaries/invariants drifted,
+queue an **opt-in** view refresh (never edit views in Verify or without opt-in in
+Wrap-up). `node <skill-dir>/scripts/knowledge-check.mjs --base <git-ref>` checks this
+read-only and reports `arch-anchor-drift` as a non-blocking warning.
 
 ---
 
 ## Retrieve
 
-- **Lessons**: scan relevant topics in `.agent/lessons/LESSONS.md` first (plus
-  read-only legacy `.agent/memory/MEMORY.md` whenever present). Open a `cases/` file
-  only for preconditions or reproduction details; lessons keep zero legislative power.
-- **Architecture**: scan `.agent/architecture/ARCHITECTURE.md` (or overridden path)
-  when present; open matching `{topic}.md` views and active ADRs for touched subsystems.
-  Accepted ADRs and architecture views are binding design context.
-- **Verify frozen facts**: confirm referenced files, symbols, and configs still exist
-  before relying on them.
+- **Lessons**: scan `.agent/lessons/LESSONS.md` (+ read-only `.agent/memory/MEMORY.md` if
+  present); open `cases/` only for details. Zero legislative authority.
+- **Architecture**: scan `.agent/architecture/ARCHITECTURE.md` (or mapped path); open
+  matching `{topic}.md` views and active ADRs (binding design context).
+- **Verify frozen facts** (files, symbols, configs) before relying on them.
 
 ---
 
 ## Health check
 
-Applies to `.agent/lessons/` (triggers: **8+ new cases** since last check / **3+ months**
-/ **existing conclusion overturned**).
-
-Update the `## Maintenance rules` blockquote in `LESSONS.md` in the same batch: date,
-store size, actions taken, and **items evaluated but declined, plus their revival
-conditions** (so the next check does not re-litigate them).
+Applies to `.agent/lessons/` (triggers: **8+ new cases** / **3+ months** / **conclusion
+overturned**). Update `LESSONS.md`'s `## Maintenance rules` blockquote in the same batch
+(date, store size, actions, and **declined items + revival conditions**).
 
 ### Don't merge cases by default
 
-Similar cases carry information at their boundaries, and merging irreversibly destroys
-immutable `## Trigger context`. Act with a scalpel only for: (1) duplicate root cause,
-(2) conclusion graduated into formal docs, (3) hypothesis overturned, or (4) cross-store
-duplication.
+Merging destroys immutable `## Trigger context`. Intervene only for: (1) duplicate root
+cause, (2) graduated conclusion, (3) overturned hypothesis, or (4) cross-store dup.
 
-### Graduation: moving stable conclusions into formal docs
+### Graduation
 
-When a lesson has stabilized (verified across 2+ instances, unlikely to be altered by
-new evidence), propose graduating it into formal documentation:
+When a lesson stabilizes (verified across 2+ instances), propose graduating it with human
+confirmation: coding conventions -> style guide; architecture -> `.agent/architecture/`;
+workflow rules -> `AGENTS.md` / `CLAUDE.md`; tooling/setup -> `README.md` or setup doc.
 
-| Lesson type | Target doc |
-|---|---|
-| Coding conventions, code taste | Project coding standards / style guide |
-| Architecture decisions, design trade-offs | `.agent/architecture/` (or mapped architecture/ADR path) |
-| Workflow conventions, process rules | Project `AGENTS.md` / `CLAUDE.md` (or `.agent/AGENTS.md`) |
-| Tool / environment setup | Project `README.md` or setup doc |
-
-Present candidates (case, target doc, target section) for human confirmation first; if
-no target doc exists, propose creating one rather than letting stable rules rot.
-
-**After graduation:** keep the case for traceability, set its frontmatter to
-`status: deprecated` + `superseded_by: <target-doc-path>`, add
-`> **Graduated**: ... see <target-doc>` under `# Title`, mark `graduated` in
-`LESSONS.md`, and point the judgment link to the authoritative doc.
+**After graduation:** keep the case, set `status: deprecated` + `superseded_by:
+<target-doc-path>`, add `> **Graduated**: ... see <target-doc>` under `# Title`, mark
+`graduated` in `LESSONS.md`, and point the link to the formal doc.
 
 ### Checklist
 
-1. **Filename / heading / conclusion agree.** On overturn, rename preserving VCS
-   history, update links in the same batch, keep `## Trigger context` intact, demote old
-   reasoning to a counter-example subsection, and set `status: deprecated` +
-   `superseded_by: <path>` when replaced.
-2. **Coverage.** Run [Self-check](#self-check-establish-baseline-first-then-check)
-   Direction 1 (baseline first).
-3. **Dead links.** `knowledge-check.mjs --json` reports `lessons-dead-link`. Degraded
-   (no Node): `rg -o '\]\((?:cases/)?(2[^)]*\.md)\)' .agent/lessons/LESSONS.md`, then
-   confirm each target exists.
-4. **Graduation candidates.** Scan actively - do not wait for them to be obvious.
-5. **Index bloat.** Check judgment line length using **P90, not median** (a growing long
-   tail of mechanism leaks stays invisible in the median); `knowledge-check.mjs --json`
-   reports it as `judgmentP90Chars`.
-6. **Referenced source files still exist.** `knowledge-check.mjs --json` reports
-   `lessons-stale-source-path` as a non-blocking `warning`; degraded (no Node):
-   `rg --no-ignore --hidden -o '[A-Za-z0-9_/+.-]+\.(?:ts|tsx|py|cs|go|rs|java)' .agent/lessons/`
-   then confirm each path exists (never silence stderr).
+1. **Filename / heading / conclusion agree.** On overturn, preserve VCS history, keep
+   `## Trigger context`, demote old reasoning to a counter-example, update links, and
+   set `status: deprecated` + `superseded_by: <path>` when replaced.
+2. **Coverage & dead links & stale source paths & index bloat**: run
+   [Self-check](#self-check-establish-baseline-first-then-check) (baseline first) and
+   `scripts/knowledge-check.mjs --json`, which reports orphans, `lessons-dead-link`,
+   `lessons-stale-source-path` (warning), and `judgmentP90Chars` (**P90**, not median,
+   catches mechanism leaks in judgment lines).
+3. **Graduation candidates**: scan actively.
 
 ### Present a list before deleting
 
-Deletion is irreversible. List a per-item disposition (what to delete, why, where the
-information went) and obtain human confirmation before deleting. Reversible edits
-(renaming, adding judgments, editing indexes) may proceed without waiting.
+Deletion is irreversible: list per-item disposition (what, why, where info went) and get
+human confirmation first. Reversible edits (renaming, re-indexing) need no pause.
 
 ---
 
 ## Related files
 
-- [`wrap-up.md`](wrap-up.md) - task closeout caller of this reference.
-- `assets/LESSONS.md`, `assets/lesson.md`, `assets/ARCHITECTURE.md`,
-  `assets/architecture-view.md`, `assets/adr.md` - authoritative templates.
-- `.agent/tasks/{task}/journal.md` - raw process log read during wrap-up.
+- [`wrap-up.md`](wrap-up.md) | `assets/LESSONS.md`, `assets/lesson.md`,
+  `assets/ARCHITECTURE.md`, `assets/architecture-view.md`, `assets/adr.md` |
+  `.agent/tasks/{task}/journal.md`.

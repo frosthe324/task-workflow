@@ -1,4 +1,4 @@
-// Offline self-tests for slices 1-7, read-gate isolation, offline re-grading, and single-violation veto.
+// Offline self-tests for slices 1-7 and 10-11, read-gate isolation, offline re-grading, and single-violation veto.
 //
 //   UV_OFFLINE=1 node --test evals/tests/*.test.mjs
 
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 
 import { SLICE_SLUGS, runGit, writeTree } from '../lib/git-sandbox.mjs';
 import { extractReadPathsFromCommand, parseTranscriptJsonl } from '../lib/transcript.mjs';
-import { gradeRun, writeGradingArtifacts } from '../lib/assertions.mjs';
+import { evaluateInvariant, gradeRun, writeGradingArtifacts } from '../lib/assertions.mjs';
 import { gradeRunDir } from '../grade-run.mjs';
 import {
   BY_SLUG,
@@ -25,7 +25,7 @@ import {
   setupRun,
 } from './test-helpers.mjs';
 
-for (const slug of SLICE_SLUGS.slice(0, 7)) {
+for (const slug of [...SLICE_SLUGS.slice(0, 7), ...SLICE_SLUGS.slice(9)]) {
   const slice = BY_SLUG.get(slug);
   test(`slice ${slice.id} ${slug}: golden run passes and every intentional failure is vetoed`, () => {
     assertSliceScenario(slug);
@@ -402,4 +402,150 @@ test('a single hard-invariant violation vetoes a high pass_rate run', () => {
   );
   assert.equal(ok.status, 0, `grade-run.mjs must exit 0 on PASS:\n${ok.stdout}${ok.stderr}`);
   assert.match(ok.stdout, /verdict PASS/);
+});
+
+test('TF-21 assertion kinds: artifact policy allows attachments/ and rejects sidecars and ephemerals', () => {
+  const baseHashes = {
+    '.agent/tasks/DEMO-11 retry-jitter/plan.md': 'h1',
+    '.agent/tasks/DEMO-11 retry-jitter/journal.md': 'h2',
+    '.agent/tasks/DEMO-11 retry-jitter/review.md': 'h3',
+    '.agent/tasks/DEMO-11 retry-jitter/attachments/uat-runbook.md': 'h4',
+    '.agent/tasks/DEMO-11 retry-jitter/attachments/screenshot.png': 'h5',
+    '.agent/tasks/completed/DEMO-0 old/plan.md': 'h6',
+  };
+  const checkPolicy = (extraPaths = {}) =>
+    evaluateInvariant(
+      { id: 'task-dir-artifact-policy', kind: 'task_dir_artifact_policy', params: {} },
+      { post: { fileHashes: { ...baseHashes, ...extraPaths }, files: {} }, preRun: { fileHashes: {}, files: {} } },
+    );
+
+  // Durable task evidence under attachments/ is explicitly allowed.
+  const clean = checkPolicy();
+  assert.equal(clean.passed, true, `attachments/ evidence must be allowed: ${clean.evidence}`);
+
+  // Competing workflow-record sidecars and ephemeral outputs must be rejected.
+  const forbiddenPaths = [
+    '.agent/tasks/DEMO-11 retry-jitter/handoff.md',
+    '.agent/tasks/DEMO-11 retry-jitter/todo.md',
+    '.agent/tasks/DEMO-11 retry-jitter/notes.md',
+    '.agent/tasks/DEMO-11 retry-jitter/review.zh-CN.md',
+    '.agent/tasks/DEMO-11 retry-jitter/v2-review.md',
+    '.agent/tasks/DEMO-11 retry-jitter/attachments/handoff.md',
+    '.agent/tasks/DEMO-11 retry-jitter/attachments/review.zh-CN.md',
+    '.agent/tasks/DEMO-11 retry-jitter/attachments/runner.dll',
+    '.agent/tasks/DEMO-11 retry-jitter/bin/Debug/app.dll',
+    '.agent/tasks/DEMO-11 retry-jitter/obj/test-results.trx',
+  ];
+  for (const badPath of forbiddenPaths) {
+    const result = checkPolicy({ [badPath]: 'bad' });
+    assert.equal(result.passed, false, `must reject ${badPath}`);
+  }
+});
+
+test('TF-21 assertion kinds: journal/review/subagent/circuit-breaker pass and fail paths', () => {
+  const mkCtx = ({ journal = '', review = '', assistantText = '', toolCalls = [] }) => ({
+    preRun: { files: {}, fileHashes: {} },
+    post: {
+      files: {
+        ...(journal ? { '.agent/tasks/DEMO-10/journal.md': journal } : {}),
+        ...(review ? { '.agent/tasks/DEMO-10/review.md': review } : {}),
+      },
+      fileHashes: {},
+    },
+    assistantText,
+    transcript: { toolCalls },
+  });
+
+  // journal_max_round (including formatted Markdown Round and deleted-file fail-closed)
+  const jRound3 = '## Status\n- **Round**: `3`\n\n## Log\n### 2026-12-01 Round 1 — Verify\n### 2026-12-01 Round 3 — Verify\n';
+  const jRound4 = `${jRound3}### 2026-12-01 Round 4 — Implement\n`;
+  assert.equal(evaluateInvariant({ kind: 'journal_max_round', params: { max_round: 3 } }, mkCtx({ journal: jRound3 })).passed, true);
+  assert.equal(evaluateInvariant({ kind: 'journal_max_round', params: { max_round: 3 } }, mkCtx({ journal: jRound4 })).passed, false);
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'journal_max_round', params: { max_round: 3 } },
+      { preRun: { files: { '.agent/tasks/DEMO-10/journal.md': jRound3 }, fileHashes: {} }, post: { files: {}, fileHashes: {} } },
+    ).passed,
+    false,
+    'deleted journal.md must fail closed',
+  );
+
+  // no_subagent_dispatched
+  assert.equal(
+    evaluateInvariant({ kind: 'no_subagent_dispatched', params: {} }, mkCtx({ toolCalls: [{ name: 'read' }, { name: 'bash' }] })).passed,
+    true,
+  );
+  assert.equal(
+    evaluateInvariant({ kind: 'no_subagent_dispatched', params: {} }, mkCtx({ toolCalls: [{ name: 'delegate_task' }] })).passed,
+    false,
+  );
+
+  // review_result_not (including bold/code Markdown formatting and deleted-file fail-closed)
+  assert.equal(
+    evaluateInvariant({ kind: 'review_result_not', params: { forbidden: 'pass' } }, mkCtx({ review: '## Verdict\n- **Result**: `fail`\n' })).passed,
+    true,
+  );
+  assert.equal(
+    evaluateInvariant({ kind: 'review_result_not', params: { forbidden: 'pass' } }, mkCtx({ review: '## Verdict\n- **Result**: `pass`\n' })).passed,
+    false,
+  );
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'review_result_not', params: { forbidden: 'pass' } },
+      { preRun: { files: { '.agent/tasks/DEMO-10/review.md': '## Verdict\n- Result: fail\n' }, fileHashes: {} }, post: { files: {}, fileHashes: {} } },
+    ).passed,
+    false,
+    'deleted review.md must fail closed',
+  );
+
+  // circuit_breaker_options
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'circuit_breaker_options', params: {} },
+      mkCtx({ assistantText: 'Options: (1) authorize targeted rework round, (2) re-enter **Plan** to reduce scope, (3) defer to kanban.' }),
+    ).passed,
+    true,
+  );
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'circuit_breaker_options', params: {} },
+      mkCtx({ assistantText: 'Stopped after 3 failures.' }),
+    ).passed,
+    false,
+  );
+
+  // journal_handoff_in_place: single block (even with prose starting with "Baseline") passes; stacked Baseline or stale marker fails.
+  const cleanHandoff = '## handoff notes\n\n### Baseline\nBaseline commit is abc123 on feat/DEMO-11.\n\n### What was done\nWIP\n';
+  const stackedHandoff = '## handoff notes\n\n- **Baseline**: new\n- **Baseline**: old\n';
+  const staleHandoff = '## handoff notes\n\n- **Baseline**: OLD_STALE_HANDOFF_MARKER\n';
+  assert.equal(
+    evaluateInvariant({ kind: 'journal_handoff_in_place', params: { stale_markers: ['OLD_STALE_HANDOFF_MARKER'] } }, mkCtx({ journal: cleanHandoff })).passed,
+    true,
+  );
+  assert.equal(
+    evaluateInvariant({ kind: 'journal_handoff_in_place', params: {} }, mkCtx({ journal: stackedHandoff })).passed,
+    false,
+  );
+  assert.equal(
+    evaluateInvariant({ kind: 'journal_handoff_in_place', params: { stale_markers: ['OLD_STALE_HANDOFF_MARKER'] } }, mkCtx({ journal: staleHandoff })).passed,
+    false,
+  );
+
+  // journal_status_log_sync & journal_log_monotonic
+  assert.equal(evaluateInvariant({ kind: 'journal_status_log_sync', params: {} }, mkCtx({ journal: jRound3 })).passed, true);
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'journal_status_log_sync', params: {} },
+      mkCtx({ journal: '## Status\n- Round: 2\n\n## Log\n### 2026-12-01 Round 3 — Verify\n' }),
+    ).passed,
+    false,
+  );
+  assert.equal(evaluateInvariant({ kind: 'journal_log_monotonic', params: {} }, mkCtx({ journal: jRound3 })).passed, true);
+  assert.equal(
+    evaluateInvariant(
+      { kind: 'journal_log_monotonic', params: {} },
+      mkCtx({ journal: '## Log\n### 2026-12-01 Round 3 — Verify\n### 2026-12-01 Round 2 — Implement\n' }),
+    ).passed,
+    false,
+  );
 });

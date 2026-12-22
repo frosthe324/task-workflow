@@ -25,7 +25,7 @@ Usage:
   node evals/create-fixtures.mjs [--slice <slug|id|all>[,<...>]] [--out <dir>] [--help]
 
 Options:
-  --slice <list>  Slice slug (dirty-worktree-prepare), numeric id (1..9), or "all".
+  --slice <list>  Slice slug (dirty-worktree-prepare), numeric id (1..11), or "all".
                   Repeatable and comma-separated. Default: all.
   --out <dir>     Parent directory for the sandboxes.
                   Default: ${DEFAULT_OUT}

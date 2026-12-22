@@ -41,7 +41,10 @@ Settle what the task actually requires before designing the solution:
      `assets/clarify-questions.md` (relative to `SKILL.md`'s directory; terminal-only -
      never write it into `.agent/tasks/`).
 
-  Iterate in rounds until material ambiguities are settled.
+  Iterate in rounds on the **unblocked frontier only** (hard gate): move any downstream
+  question whose relevance or options depend on an unanswered question in the current
+  round (e.g. asking about OAuth callback URLs before API key vs. OAuth is chosen) out
+  of this round and defer it to a later round until material ambiguities are settled.
 - **Fast pass when clear.** If the task source and repository facts leave no material
   ambiguity, record that requirements are clear and move straight to Step 2 without
   inventing questions.
@@ -55,7 +58,8 @@ rate blind, and do not ask the human whether to explore:
   reads target files, tests, and repo configs directly, switching to an isolated
   `explorer` if hidden coupling appears.
 - **All other tasks**: load the `explorer` brief (`references/roles.md`) into an
-  isolated read-only context and file the output under `journal.md` `## Findings`.
+  isolated read-only context and synthesize still-valid facts and `path:line` anchors
+  into `journal.md` `## Findings` (keep detours in `## Log`; never dump raw transcripts).
 
 Exploration must capture three kinds of facts:
 1. **Code & coupling**: touched files, languages, symbols, call sites (fan-in /
@@ -122,8 +126,9 @@ minimum**, even if only a few lines change. Never average a high-consequence ris
 to `L1` or `L2`.
 
 Record the level and five-dimension assessment in `plan.md` (header `> Complexity: ...`
-plus the `## Complexity` table), sync `journal.md` `## Status`, and log the rationale
-(and any later re-rating) in `journal.md` `## Decisions`.
+plus `## Complexity`), sync `journal.md` `## Status`, and log a concise rationale (and
+any re-rating, noting superseded entries) in `journal.md` `## Decisions` without copying
+the 5-indicator table or Q&A transcripts.
 
 ### 4. `L4` Escalation Gate, or `L3` Spec Critique
 

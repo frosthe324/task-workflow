@@ -52,7 +52,7 @@ Options:
   --iteration <N>            Iteration directory number (default: 1)
   --skill-ref <git-ref>      Export skills/task-workflow from a commit/tag into a snapshot
   --skill-dir <path>         Use an existing skill directory (default: working tree)
-  --slice <slug|id>          Repeatable and comma-separated. Default: all 9 slices
+  --slice <slug|id>          Repeatable and comma-separated. Default: all 11 slices
   --runs <N>                 Runs per slice (default: 1)
   --model <provider/id>      Executor model (default: example/executor-model)
   --thinking <level>         Executor thinking level (default: high)

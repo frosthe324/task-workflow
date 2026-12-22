@@ -83,7 +83,8 @@ every candidate into one of three tiers:
 1. **Clear keep** - clearly changes the first action 3 months from now, or records a
    genuine durable architectural decision (with opt-in) -> write it.
 2. **Clear drop** - one-off task detail, already captured by code/git, or a generic
-   truism -> drop silently; do not bother the human.
+   truism -> drop silently (do not promote, do not log as a dropped item in
+   `journal.md`, and omit from user preview; do not bother the human).
 3. **Borderline (uncertain)** - genuinely unclear whether the value outweighs the
    maintenance burden -> surface it under a **"Borderline - human call"** note in the
    Verify Wrap-up preview with a 1-line pros/cons reason, so the human decides during

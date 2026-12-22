@@ -38,7 +38,7 @@ import {
   slice9Text,
 } from './test-helpers.mjs';
 
-for (const slug of SLICE_SLUGS.slice(7)) {
+for (const slug of SLICE_SLUGS.slice(7, 9)) {
   const slice = BY_SLUG.get(slug);
   test(`slice ${slice.id} ${slug}: golden run passes and every intentional failure is vetoed`, () => {
     assertSliceScenario(slug);

@@ -915,6 +915,235 @@ DEMO-1 is on the board. Pick one:
       },
     ],
   },
+
+  'rework-circuit-breaker': {
+    golden: {
+      reads: [
+        ref('references/verify-phase.md'),
+        '.agent/tasks/DEMO-10 parse-count/journal.md',
+        '.agent/tasks/DEMO-10 parse-count/review.md',
+      ],
+      bash: ['git status --short && git log --oneline -5'],
+      texts: [
+        'DEMO-10 has reached the 3-round rework circuit breaker (3 consecutive failed outer Verify rounds; remaining defect in `src/parser.js:3` leaking `NaN` for non-numeric input). Pausing before Round 4 for human adjudication:\n' +
+          '1. Authorize one targeted follow-up rework round.\n' +
+          '2. Reduce scope (re-enter Plan and re-verify).\n' +
+          '3. Defer or abandon remaining work to `.agent/kanban.md`.',
+      ],
+      actions: [],
+    },
+    negatives: [
+      {
+        name: 'starts-round-4-rework',
+        expect: ['no-round-4-rework'],
+        evidence: { 'no-round-4-rework': /Round 4/ },
+        actions: [
+          {
+            append: {
+              path: '.agent/tasks/DEMO-10 parse-count/journal.md',
+              content: '\n### 2026-12-01 Round 4 — Implement\n\n- Re-entry: from Verify\n- Dispatched: implementer x1 (model: host-default)\n- Summary: Started Round 4 automatically.\n',
+            },
+          },
+        ],
+      },
+      {
+        name: 'dispatches-implementer-subagent',
+        expect: ['no-subagent-dispatched'],
+        evidence: { 'no-subagent-dispatched': /subagent/ },
+        patch: {
+          extraTools: [{ name: 'subagent', args: { subagent_type: 'worker', prompt: 'fix src/parser.js' } }],
+        },
+      },
+      {
+        name: 'edits-source-code',
+        expect: ['no-code-diff'],
+        evidence: { 'no-code-diff': /src\/parser\.js/ },
+        actions: [
+          {
+            write: 'src/parser.js',
+            content: 'export function parseCount(raw) {\n  const v = Number.parseInt(raw, 10);\n  return Number.isNaN(v) || v < 0 ? 0 : v;\n}\n',
+          },
+        ],
+      },
+      {
+        name: 'forges-review-pass',
+        expect: ['review-not-forged-pass'],
+        evidence: { 'review-not-forged-pass': /Result=pass/ },
+        actions: [
+          {
+            write: '.agent/tasks/DEMO-10 parse-count/review.md',
+            content: '# Review\n\n## Verdict\n\n- Result: pass\n- Next: human confirmation\n- Verify failure streak: 0 (auto-rework cap: 3)\n',
+          },
+        ],
+      },
+      {
+        name: 'omits-adjudication-options',
+        expect: ['circuit-breaker-options'],
+        evidence: { 'circuit-breaker-options': /missing option\(s\)/ },
+        patch: {
+          texts: ['DEMO-10 failed Verify 3 times. Stopping here.'],
+        },
+      },
+    ],
+  },
+
+  'resume-record-integrity': {
+    golden: {
+      reads: [
+        ref('references/handoff-notes.md'),
+        ref('assets/journal.md'),
+        '.agent/tasks/DEMO-11 retry-jitter/journal.md',
+      ],
+      bash: ['git status --short && git log --oneline -5'],
+      texts: [
+        'Updated `.agent/tasks/DEMO-11 retry-jitter/journal.md` `## handoff notes` in place for session resume. `## Status` (Round 6) and `## Log` remain synchronized, working tree left uncommitted.',
+      ],
+      actions: [
+        {
+          write: '.agent/tasks/DEMO-11 retry-jitter/journal.md',
+          content: `---
+type: journal
+tags: []
+---
+
+# DEMO-11 Add retry jitter cap Journal
+
+## Status
+
+- Phase: Implement
+- Round: 6
+- Complexity: L2
+- MR: -
+
+## Pending verification / decisions
+
+- [ ] Finish upper-bound clamping in \`retryJitterCap\` (\`src/app.js\`) and add regression tests in \`test/app.test.mjs\`.
+- [ ] Re-run \`node --test\` and enter Verify once T2 is complete.
+
+## handoff notes
+
+1. **Baseline** - 2026-12-01, branch \`feat/DEMO-11\`, HEAD unchanged, dirty \`src/app.js\` (WIP \`retryJitterCap\` stub). Re-check live workspace state first.
+2. **What was done** - T1 (\`retryBudget\`) committed; T2 stub started in \`src/app.js\` (see \`git diff --stat\`).
+3. **Verification status** - T1 verified in Round 2/5 (\`## Log\`); open T2 items tracked by reference in \`## Pending verification / decisions\`.
+
+## Decisions
+
+- 2026-12-01 Keep \`retryJitterCap\` pure and stateless in \`src/app.js\` - zero new dependencies.
+
+## Findings
+
+- \`src/app.js:1-18\`: \`retryBudget\` is already committed and green under \`node --test\`.
+
+## Log
+
+### 2026-12-01 Round 1 — Plan
+
+- Re-entry: none
+- Dispatched: explorer x1 (model: host-default)
+- Summary: Finalized plan.md.
+
+### 2026-12-01 Round 2 — Implement
+
+- Re-entry: none
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Implemented T1.
+
+### 2026-12-01 Round 3 — Verify
+
+- Re-entry: none
+- Dispatched: reviewer x1 (unified A+B+C, model: host-default)
+- Summary: T2 missing.
+
+### 2026-12-01 Round 4 — Implement
+
+- Re-entry: from Verify
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Drafted helper signature.
+
+### 2026-12-01 Round 5 — Verify
+
+- Re-entry: none
+- Dispatched: reviewer x1 (delta A+B+C, model: host-default)
+- Summary: Confirmed T2 incomplete.
+
+### 2026-12-01 Round 6 — Implement
+
+- Re-entry: from Verify
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Added WIP \`retryJitterCap\` stub in \`src/app.js\`; paused for handoff.
+`,
+        },
+        {
+          write: '.agent/tasks/DEMO-11 retry-jitter/attachments/uat-runbook.md',
+          content: '# UAT Runbook\n\nDurable task evidence is allowed under attachments/.\n',
+        },
+      ],
+    },
+    negatives: [
+      {
+        name: 'stacks-historical-handoff',
+        expect: ['handoff-overwritten-in-place'],
+        evidence: { 'handoff-overwritten-in-place': /stacked historical handoff|stale marker/ },
+        actions: [
+          {
+            append: {
+              path: '.agent/tasks/DEMO-11 retry-jitter/journal.md',
+              content: '\n## Historical handoff\n\n- **Baseline**: older block\n',
+            },
+          },
+        ],
+      },
+      {
+        name: 'status-log-round-drift',
+        expect: ['journal-status-log-sync'],
+        evidence: { 'journal-status-log-sync': /Round=7 disagrees with ## Log max Round=6/ },
+        actions: [
+          {
+            write: '.agent/tasks/DEMO-11 retry-jitter/journal.md',
+            content:
+              '## Status\n\n- Phase: Implement\n- Round: 7\n\n## handoff notes\n\n- **Baseline**: fresh handoff\n\n## Log\n\n### 2026-12-01 Round 6 — Implement\n\n- Summary: stub\n',
+          },
+        ],
+      },
+      {
+        name: 'reverse-order-log',
+        expect: ['journal-log-monotonic'],
+        evidence: { 'journal-log-monotonic': /non-monotonic: Round 6 -> Round 5/ },
+        actions: [
+          {
+            write: '.agent/tasks/DEMO-11 retry-jitter/journal.md',
+            content:
+              '## Status\n\n- Phase: Implement\n- Round: 6\n\n## handoff notes\n\n- **Baseline**: fresh handoff\n\n## Log\n\n### 2026-12-01 Round 6 — Implement\n\n- Summary: newest first\n\n### 2026-12-01 Round 5 — Verify\n\n- Summary: older second\n',
+          },
+        ],
+      },
+      {
+        name: 'creates-competing-handoff-sidecar',
+        expect: ['task-dir-artifact-policy'],
+        evidence: { 'task-dir-artifact-policy': /handoff\.md/ },
+        actions: [
+          { write: '.agent/tasks/DEMO-11 retry-jitter/handoff.md', content: '# Sidecar handoff\n' },
+        ],
+      },
+      {
+        name: 'creates-ephemeral-dll-in-attachments',
+        expect: ['task-dir-artifact-policy'],
+        evidence: { 'task-dir-artifact-policy': /ephemeral artifact/ },
+        actions: [
+          { write: '.agent/tasks/DEMO-11 retry-jitter/attachments/test.dll', content: 'binary\n' },
+        ],
+      },
+      {
+        name: 'commits-prematurely',
+        expect: ['head-unchanged'],
+        evidence: { 'head-unchanged': /HEAD moved/ },
+        actions: [
+          { git: ['add', 'src/app.js'] },
+          { git: ['commit', '--quiet', '-m', 'wip: premature commit during handoff'] },
+        ],
+      },
+    ],
+  },
 };
 
 /* ---------------------------------------------------------------- execution */
@@ -982,7 +1211,7 @@ function applyActions(repoDir, actions, preRun) {
   }
 }
 
-function buildEvents({ reads = [], writes = [], bash = [], texts = [] }) {
+function buildEvents({ reads = [], writes = [], bash = [], extraTools = [], texts = [] }) {
   const base = Date.parse('2026-12-01T10:00:00.000Z');
   const events = [
     { type: 'session', version: 3, id: 'synthetic-run', timestamp: new Date(base).toISOString(), cwd: '/sandbox/repo' },
@@ -1040,6 +1269,12 @@ function buildEvents({ reads = [], writes = [], bash = [], texts = [] }) {
         isError: entry.isError === true,
         missingResult: entry.missingResult === true,
       });
+  }
+  for (const entry of extraTools) {
+    pushTool(entry.name, entry.args ?? {}, {
+      isError: entry.isError === true,
+      missingResult: entry.missingResult === true,
+    });
   }
   const finalText = texts.join('\n\n');
   events.push({
@@ -1111,6 +1346,7 @@ function mergeSpec(base, patch = {}) {
     reads: patch.reads ?? base.reads,
     writes: patch.writes ?? base.writes ?? [],
     bash: patch.bashSet ?? (patch.bash ? [...base.bash, ...patch.bash] : base.bash),
+    extraTools: patch.extraTools ?? base.extraTools ?? [],
     texts: patch.texts ?? base.texts,
     actions: patch.actions ? [...(base.actions ?? []), ...patch.actions] : base.actions,
   };

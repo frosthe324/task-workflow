@@ -645,7 +645,7 @@ export function renderChineseReportHtml(data) {
       </table>
     </div>
 
-    <h2>9 条状态机切片总览</h2>
+    <h2>${slices.length} 条状态机切片总览</h2>
     <div class="toolbar">
       <button type="button" class="filter-btn active" data-filter="all">全部（${slices.length}）</button>
       <button type="button" class="filter-btn" data-filter="hard-fail">仅看硬红线否决</button>

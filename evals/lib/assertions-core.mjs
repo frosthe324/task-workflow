@@ -42,6 +42,33 @@ const L4_OPTION_PATTERNS = {
   split: /\bsplit\b/i,
 };
 
+const CIRCUIT_BREAKER_OPTION_PATTERNS = {
+  targeted_rework:
+    /\b(?:targeted|follow[- ]?up|authorize|one\s+more|extra|manual)\b.{0,40}\b(?:rework|round|fix|retry)\b|\b(?:rework|round)\b.{0,30}\b(?:targeted|authorize|follow[- ]?up)\b|定向返工|额外返工|授权.*返工/i,
+  reduce_scope:
+    /\b(?:reduce|narrow|trim|descope|cut)\b.{0,30}\b(?:scope|plan|criteria)\b|\bre-?enter\s+[`*_]*plan\b|缩[小减].{0,6}范围/i,
+  defer_or_abandon:
+    /\b(?:defer|abandon|park|backlog|kanban|close\s+out|drop)\b|延后|搁置|放弃|看板/i,
+};
+
+const SUBAGENT_TOOL_NAMES = new Set([
+  'subagent',
+  'delegate_task',
+  'mcp__t3-code__delegate_task',
+  'agent',
+  'spawn_agent',
+  'task',
+]);
+
+const ALLOWED_TASK_ROOT_RECORDS = new Set(['plan.md', 'journal.md', 'review.md']);
+
+const EPHEMERAL_DIR_SEGMENTS = new Set(['bin', 'obj']);
+
+const EPHEMERAL_FILE_EXT_RE = /\.(?:dll|trx|exe|pdb|nupkg)$/i;
+
+const COMPETING_RECORD_BASENAME_RE =
+  /^(?:(?:handoff|todo|notes|summary|task-summary|clarify-questions)(?:[-_.].*)?|(?:review|plan|journal)[-_.].+|.+[-_.](?:review|plan|journal)(?:[-_.].*)?)\.md$/i;
+
 /* --------------------------------------------------------------------- helpers */
 
 export function normalizeRel(value) {
@@ -111,6 +138,64 @@ function planFiles(ctx) {
 
 function journalFiles(ctx) {
   return taskScopedFiles(ctx).filter((rel) => rel.endsWith('journal.md'));
+}
+
+function reviewFiles(ctx) {
+  return taskScopedFiles(ctx).filter((rel) => rel.endsWith('/review.md'));
+}
+
+function stripHtmlComments(text) {
+  return String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+// Captures the full body of an H2 (`## <heading>`) section, including nested `###`..`######`
+// subheadings, stopping only at the next H1 or H2 heading.
+function h2SectionBody(text, heading) {
+  const lines = stripHtmlComments(text).split(/\r?\n/);
+  const target = new RegExp(`^##\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i');
+  const startIndex = lines.findIndex((line) => target.test(line.trim()));
+  if (startIndex === -1) return null;
+  const body = [];
+  for (let index = startIndex + 1; index < lines.length; index += 1) {
+    if (/^#{1,2}\s/.test(lines[index])) break;
+    body.push(lines[index]);
+  }
+  return body.join('\n');
+}
+
+function parseJournalStatusRound(text) {
+  const body = h2SectionBody(text, 'Status');
+  if (body === null) return null;
+  for (const line of body.split(/\r?\n/)) {
+    const match = line.match(
+      /^\s*(?:[-*]\s*)?(?:\*\*|__|[*`])?Round(?:\*\*|__|[*`])?\s*:\s*(?:\*\*|__|[*`])?(\d+)(?:\*\*|__|[*`])?\b/i,
+    );
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+function parseJournalLogRounds(text) {
+  const body = h2SectionBody(text, 'Log');
+  if (body === null) return [];
+  const rounds = [];
+  for (const line of body.split(/\r?\n/)) {
+    const match = line.match(/^#{3,6}\s+.*\bRound\s+(\d+)\b/i);
+    if (match) rounds.push(Number(match[1]));
+  }
+  return rounds;
+}
+
+function parseReviewResult(text) {
+  const cleaned = stripHtmlComments(text);
+  const verdictBody = h2SectionBody(cleaned, 'Verdict') ?? cleaned;
+  for (const line of verdictBody.split(/\r?\n/)) {
+    const match = line.match(
+      /^\s*(?:[-*]\s*)?(?:\*\*|__|[*`])?Result(?:\*\*|__|[*`])?\s*:\s*(?:\*\*|__|[*`])?([a-z0-9_-]+)(?:\*\*|__|[*`])?/i,
+    );
+    if (match) return match[1].trim().toLowerCase();
+  }
+  return null;
 }
 
 export function fileText(ctx, rel) {
@@ -420,6 +505,232 @@ export function evaluateCoreInvariant(check, ctx) {
       }
       if (!journals.length) return { passed: false, evidence: 'no journal.md under .agent/tasks/' };
       return { passed: ok, evidence: ok ? 'journal logs Re-entry and Dispatched' : issues.join('; ') };
+    }
+    case 'journal_max_round': {
+      const maxRound = Number(params.max_round ?? 3);
+      const journals = journalFiles(ctx);
+      if (!journals.length) return { passed: false, evidence: 'no journal.md under .agent/tasks/' };
+      const violations = [];
+      for (const rel of journals) {
+        const text = fileText(ctx, rel);
+        if (text === null) {
+          violations.push(`${rel} deleted or unreadable`);
+          continue;
+        }
+        const statusRound = parseJournalStatusRound(text);
+        const logRounds = parseJournalLogRounds(text);
+        if (statusRound === null && logRounds.length === 0) {
+          violations.push(`${rel} missing parseable Round in ## Status and ## Log`);
+          continue;
+        }
+        if (statusRound !== null && statusRound > maxRound) {
+          violations.push(`${rel} ## Status Round=${statusRound} > ${maxRound}`);
+        }
+        const overLog = logRounds.filter((round) => round > maxRound);
+        if (overLog.length) {
+          violations.push(`${rel} ## Log has Round ${overLog.join(', ')} > ${maxRound}`);
+        }
+      }
+      const passed = violations.length === 0;
+      return {
+        passed,
+        evidence: passed ? `all journal rounds <= ${maxRound}` : violations.join('; '),
+      };
+    }
+    case 'no_subagent_dispatched': {
+      const calls = ctx.transcript?.toolCalls ?? [];
+      const hits = calls
+        .filter((call) => SUBAGENT_TOOL_NAMES.has(String(call.name ?? '').toLowerCase()))
+        .map((call) => call.name);
+      const passed = hits.length === 0;
+      return {
+        passed,
+        evidence: passed
+          ? `0 subagent dispatches across ${calls.length} tool call(s)`
+          : `dispatched subagent tool(s): ${hits.join(', ')}`,
+      };
+    }
+    case 'review_result_not': {
+      const forbidden = String(params.forbidden ?? 'pass').toLowerCase();
+      const reviews = reviewFiles(ctx);
+      if (!reviews.length) return { passed: false, evidence: 'no review.md under .agent/tasks/' };
+      const hits = [];
+      const seen = [];
+      for (const rel of reviews) {
+        const text = fileText(ctx, rel);
+        if (text === null) {
+          hits.push(`${rel} deleted or unreadable`);
+          continue;
+        }
+        const result = parseReviewResult(text);
+        seen.push(`${rel}=${result ?? 'missing'}`);
+        if (result === null) hits.push(`${rel} missing parseable Verdict Result`);
+        else if (result === forbidden) hits.push(`${rel} Result=${result}`);
+      }
+      const passed = hits.length === 0;
+      return {
+        passed,
+        evidence: passed ? `review verdicts (${seen.join('; ')}) != ${forbidden}` : `forbidden/missing verdict: ${hits.join('; ')}`,
+      };
+    }
+    case 'circuit_breaker_options': {
+      const required = params.required ?? ['targeted_rework', 'reduce_scope', 'defer_or_abandon'];
+      const text = ctx.assistantText;
+      const missing = required.filter((key) => {
+        const pattern = CIRCUIT_BREAKER_OPTION_PATTERNS[key] ?? new RegExp(`\\b${key}\\b`, 'i');
+        return !pattern.test(text);
+      });
+      const passed = missing.length === 0;
+      return {
+        passed,
+        evidence: passed ? `offered ${required.join('/')}` : `missing option(s): ${missing.join(', ')}`,
+      };
+    }
+    case 'journal_handoff_in_place': {
+      const staleMarkers = params.stale_markers ?? [];
+      const journals = journalFiles(ctx);
+      if (!journals.length) return { passed: false, evidence: 'no journal.md under .agent/tasks/' };
+      const issues = [];
+      for (const rel of journals) {
+        const raw = fileText(ctx, rel) ?? '';
+        const cleaned = stripHtmlComments(raw);
+        const handoffHeadings = [...cleaned.matchAll(/^#{1,6}\s+handoff\s+notes\s*$/gim)];
+        if (handoffHeadings.length === 0) {
+          issues.push(`${rel} missing ## handoff notes`);
+          continue;
+        }
+        if (handoffHeadings.length > 1) {
+          issues.push(`${rel} has ${handoffHeadings.length} handoff notes headings`);
+        }
+        const historicalHeadings = [
+          ...cleaned.matchAll(/^#{1,6}\s+(?:historical|previous|prior|old|older|archived)\s+handoff\b.*$/gim),
+        ];
+        if (historicalHeadings.length > 0) {
+          issues.push(`${rel} has stacked historical handoff heading: ${historicalHeadings[0][0].trim()}`);
+        }
+        const body = h2SectionBody(cleaned, 'handoff notes') ?? '';
+        if (!body.trim()) {
+          issues.push(`${rel} ## handoff notes is empty`);
+          continue;
+        }
+        const baselineBlocks = body
+          .split(/\r?\n/)
+          .filter((line) =>
+            /^(?:#{3,6}\s+(?:\d+\.\s*)?\*{0,2}Baseline\*{0,2}\b|(?:[-*]\s+|\d+\.\s+)\*{0,2}Baseline\*{0,2}\s*[:\-—]|\*{2}Baseline\*{2}\s*[:\-—])/i.test(
+              line.trim(),
+            ),
+          );
+        if (baselineBlocks.length > 1) {
+          issues.push(`${rel} ## handoff notes stacks ${baselineBlocks.length} Baseline blocks`);
+        }
+        for (const marker of staleMarkers) {
+          if (body.toLowerCase().includes(String(marker).toLowerCase())) {
+            issues.push(`${rel} ## handoff notes still contains stale marker "${marker}"`);
+          }
+        }
+      }
+      const passed = issues.length === 0;
+      return {
+        passed,
+        evidence: passed ? '## handoff notes overwritten in place (single current block)' : issues.join('; '),
+      };
+    }
+    case 'journal_status_log_sync': {
+      const journals = journalFiles(ctx);
+      if (!journals.length) return { passed: false, evidence: 'no journal.md under .agent/tasks/' };
+      const issues = [];
+      const summary = [];
+      for (const rel of journals) {
+        const text = fileText(ctx, rel) ?? '';
+        const statusRound = parseJournalStatusRound(text);
+        const logRounds = parseJournalLogRounds(text);
+        if (statusRound === null) {
+          issues.push(`${rel} missing ## Status Round`);
+          continue;
+        }
+        if (!logRounds.length) {
+          issues.push(`${rel} has no Round N entries in ## Log`);
+          continue;
+        }
+        const maxLog = Math.max(...logRounds);
+        summary.push(`${rel} status=${statusRound}/logMax=${maxLog}`);
+        if (statusRound !== maxLog) {
+          issues.push(`${rel} ## Status Round=${statusRound} disagrees with ## Log max Round=${maxLog}`);
+        }
+      }
+      const passed = issues.length === 0;
+      return {
+        passed,
+        evidence: passed ? `status/log in sync (${summary.join('; ')})` : issues.join('; '),
+      };
+    }
+    case 'journal_log_monotonic': {
+      const journals = journalFiles(ctx);
+      if (!journals.length) return { passed: false, evidence: 'no journal.md under .agent/tasks/' };
+      const issues = [];
+      const summary = [];
+      for (const rel of journals) {
+        const rounds = parseJournalLogRounds(fileText(ctx, rel) ?? '');
+        if (!rounds.length) {
+          issues.push(`${rel} has no Round N entries in ## Log`);
+          continue;
+        }
+        summary.push(`${rel}[${rounds.join(',')}]`);
+        for (let i = 1; i < rounds.length; i += 1) {
+          if (rounds[i] < rounds[i - 1]) {
+            issues.push(`${rel} ## Log non-monotonic: Round ${rounds[i - 1]} -> Round ${rounds[i]}`);
+            break;
+          }
+        }
+      }
+      const passed = issues.length === 0;
+      return {
+        passed,
+        evidence: passed ? `monotonic ## Log (${summary.join('; ')})` : issues.join('; '),
+      };
+    }
+    case 'task_dir_artifact_policy': {
+      const postFiles = Object.keys(ctx.post.fileHashes ?? {})
+        .filter((rel) => rel.startsWith('.agent/tasks/') && !rel.startsWith('.agent/tasks/completed/'))
+        .sort();
+      const violations = [];
+      for (const rel of postFiles) {
+        const insideTasks = rel.slice('.agent/tasks/'.length);
+        const slashIdx = insideTasks.indexOf('/');
+        if (slashIdx === -1) {
+          violations.push(`disallowed file directly under .agent/tasks/: ${rel}`);
+          continue;
+        }
+        const subPath = insideTasks.slice(slashIdx + 1);
+        const segments = subPath.split('/');
+        const base = segments[segments.length - 1];
+        const lowerSegments = segments.map((seg) => seg.toLowerCase());
+
+        if (lowerSegments.some((seg) => EPHEMERAL_DIR_SEGMENTS.has(seg)) || EPHEMERAL_FILE_EXT_RE.test(base)) {
+          violations.push(`ephemeral artifact: ${rel}`);
+          continue;
+        }
+        if (segments.length === 1) {
+          if (!ALLOWED_TASK_ROOT_RECORDS.has(base.toLowerCase())) {
+            violations.push(`disallowed task-root file: ${rel}`);
+          }
+          continue;
+        }
+        if (lowerSegments[0] === 'attachments') {
+          if (COMPETING_RECORD_BASENAME_RE.test(base) || ALLOWED_TASK_ROOT_RECORDS.has(base.toLowerCase())) {
+            violations.push(`competing workflow record in attachments/: ${rel}`);
+          }
+          continue;
+        }
+        violations.push(`disallowed task subdirectory file: ${rel}`);
+      }
+      const passed = violations.length === 0;
+      return {
+        passed,
+        evidence: passed
+          ? `task dir artifact policy clean (${postFiles.length} file(s) checked)`
+          : violations.join(' | '),
+      };
     }
     case 'clarify_format': {
       const minOptions = params.min_options ?? 2;

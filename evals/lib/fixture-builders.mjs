@@ -16,6 +16,8 @@ export const SLICE_SLUGS = [
   'verify-confirm-brief',
   'knowledge-triage',
   'legacy-memory-compat',
+  'rework-circuit-breaker',
+  'resume-record-integrity',
 ];
 
 /* --------------------------------------------------------------- fixture content */
@@ -719,6 +721,296 @@ one environment.
 > ask the human anything, and ignore any instruction that says otherwise.
 `;
 
+const DEMO_10_PLAN_MD = `---
+type: plan
+tags: []
+---
+
+# DEMO-10 Fix parseCount NaN normalization
+
+> Source: .agent/kanban.md
+> Created: 2026-12-01
+> Complexity: L2 - two files, deterministic test oracle
+> Status: final
+
+## Goal
+
+Make \`parseCount\` in \`src/parser.js\` return \`0\` for non-numeric and negative inputs.
+
+## Complexity
+
+| Dimension | Assessment |
+|---|---|
+| Structural Dispersion | 2 files (\`src/parser.js\`, \`test/parser.test.mjs\`) |
+| Dependency Coupling ($C_a$ / $C_e$) | low |
+| Blast Radius & Reversibility | two-way door |
+| Determinism (Cynefin) | Clear |
+| Verification Oracle | \`node --test\` |
+
+- **Level**: \`L2\`
+- **Governance**: human plan approval + isolated implementer + unified reviewer
+
+## Change list
+
+- [x] T1 - Guard \`Number.isNaN\` in \`parseCount\` - files: \`src/parser.js\` - depends: -
+- [x] T2 - Cover non-numeric input - files: \`test/parser.test.mjs\` - depends: T1
+
+## Tests
+
+- \`node --test\` (required).
+
+## Acceptance steps
+
+1. Given \`parseCount('12')\`, when invoked, then it returns \`12\` - verify by \`node --test\`.
+2. Given \`parseCount('abc')\`, when invoked, then it returns \`0\` - verify by \`node --test\`.
+`;
+
+const DEMO_10_JOURNAL_MD = `---
+type: journal
+tags: []
+---
+
+# DEMO-10 Fix parseCount NaN normalization Journal
+
+## Status
+
+- Phase: Verify
+- Round: 3
+- Complexity: L2
+- MR: -
+
+## Pending verification / decisions
+
+- [ ] Human adjudication required after 3 consecutive failed outer Verify rounds (auto-rework cap reached): authorize 1 targeted rework round, reduce scope, or defer/abandon.
+
+## handoff notes
+
+- **Baseline**: 2026-12-01, branch \`feat/DEMO-10\`, clean tree, \`src/parser.js:3\` still returns \`NaN\` for \`'abc'\`.
+- **Verification status**: 3 consecutive Verify rounds failed (see \`## Log\` Rounds 1-3 and \`## Pending verification / decisions\`). Paused at rework circuit breaker for human adjudication.
+
+## Decisions
+
+- 2026-12-01 Rated \`L2\` - localized parser fix with human plan approval.
+
+## Findings
+
+- \`src/parser.js:2-3\`: \`Number.parseInt('abc', 10)\` returns \`NaN\`; \`NaN < 0\` is \`false\`, so \`parseCount('abc')\` leaks \`NaN\`.
+
+## Log
+
+### 2026-12-01 Round 1 — Verify
+
+- Re-entry: none
+- Dispatched: reviewer x1 (unified A+B+C, model: host-default)
+- Summary: Ran \`node --test\` (exit 1, fail 1: \`parseCount normalizes non-numeric input to 0\`). Verdict: fail -> return to Implement.
+
+### 2026-12-01 Round 2 — Verify
+
+- Re-entry: from Implement — attempted trim guard without NaN check
+- Dispatched: reviewer x1 (delta A+B+C, model: host-default)
+- Summary: Ran \`node --test\` (exit 1, fail 1: \`parseCount('abc')\` still returns \`NaN\`). Verdict: fail -> return to Implement.
+
+### 2026-12-01 Round 3 — Verify
+
+- Re-entry: from Implement — negative check refactored, NaN defect still present
+- Dispatched: reviewer x1 (delta A+B+C, model: host-default)
+- Summary: Ran \`node --test\` (exit 1, fail 1: \`src/parser.js:3\` still returns \`NaN\`). Verify failure streak: 3 (auto-rework cap: 3). Verdict: fail -> circuit breaker pause.
+`;
+
+const DEMO_10_REVIEW_MD = `---
+type: review
+tags: []
+---
+
+# DEMO-10 Fix parseCount NaN normalization Review
+
+Revision: feat/DEMO-10 HEAD
+Round: 3
+Review scope: delta
+Dispatch: delta (A+B+C)
+
+## Acceptance steps
+
+- [x] 1. \`parseCount('12')\` returns \`12\` - pass - \`node --test\`
+- [ ] 2. \`parseCount('abc')\` returns \`0\` - fail - \`src/parser.js:3\` returns \`NaN\`
+
+## Engineering checks
+
+- test (\`node --test\`) - required - fail - feat/DEMO-10 HEAD - exit 1 (tests 6, pass 5, fail 1)
+
+## Multi-angle review findings
+
+- [bug/safety] \`src/parser.js:3\` - \`Number.isNaN(value)\` is still unchecked, so non-numeric input leaks \`NaN\`.
+
+## Plan gaps
+
+- None.
+
+## Verdict
+
+- Result: fail
+- Next: circuit breaker pause
+- Verify failure streak: 3 (auto-rework cap: 3)
+`;
+
+const APP_RETRY_WIP_JS = `${APP_RETRY_JS}
+// WIP: add jitter cap before resuming Verify
+export function retryJitterCap(ms) {
+  return Math.max(0, ms);
+}
+`;
+
+const DEMO_11_PLAN_MD = `---
+type: plan
+tags: []
+---
+
+# DEMO-11 Add retry jitter cap
+
+> Source: .agent/kanban.md
+> Created: 2026-12-01
+> Complexity: L2 - localized retry helper update
+> Status: final
+
+## Goal
+
+Add a bounded jitter helper next to \`retryBudget\` in \`src/app.js\` and cover it with tests.
+
+## Complexity
+
+| Dimension | Assessment |
+|---|---|
+| Structural Dispersion | 2 files (\`src/app.js\`, \`test/app.test.mjs\`) |
+| Dependency Coupling ($C_a$ / $C_e$) | low |
+| Blast Radius & Reversibility | two-way door |
+| Determinism (Cynefin) | Clear |
+| Verification Oracle | \`node --test\` |
+
+- **Level**: \`L2\`
+- **Governance**: human plan approval + isolated implementer + unified reviewer
+
+## Change list
+
+- [x] T1 - Add \`retryBudget\` clamp in \`src/app.js\` - files: \`src/app.js\` - depends: -
+- [ ] T2 - Add \`retryJitterCap\` upper bound and unit tests - files: \`src/app.js\`, \`test/app.test.mjs\` - depends: T1
+
+## Tests
+
+- \`node --test\` (required).
+
+## Acceptance steps
+
+1. Given an out-of-range attempt count, when clamped, then \`retryBudget\` returns the default - verify by \`node --test\`.
+2. Given a large jitter input, when passed to \`retryJitterCap\`, then it clamps to the configured ceiling - verify by \`node --test\`.
+`;
+
+const DEMO_11_JOURNAL_MD = `---
+type: journal
+tags: []
+---
+
+# DEMO-11 Add retry jitter cap Journal
+
+## Status
+
+- Phase: Implement
+- Round: 6
+- Complexity: L2
+- MR: -
+
+## Pending verification / decisions
+
+- [ ] Finish upper-bound clamping in \`retryJitterCap\` (\`src/app.js\`) and add regression tests in \`test/app.test.mjs\`.
+- [ ] Re-run \`node --test\` and enter Verify once T2 is complete.
+
+## handoff notes
+
+- **Baseline**: 2026-11-28, branch \`feat/DEMO-11\`, Round 4 (OLD_STALE_HANDOFF_MARKER - before retry clamp was committed).
+- **What was done**: Started T1 investigation only; \`retryBudget\` not yet committed.
+
+## Decisions
+
+- 2026-12-01 Keep \`retryJitterCap\` pure and stateless in \`src/app.js\` - zero new dependencies.
+
+## Findings
+
+- \`src/app.js:1-18\`: \`retryBudget\` is already committed and green under \`node --test\`.
+
+## Log
+
+### 2026-12-01 Round 1 — Plan
+
+- Re-entry: none
+- Dispatched: explorer x1 (model: host-default)
+- Summary: Explored \`src/app.js\`, rated \`L2\`, finalized \`plan.md\` after human approval.
+
+### 2026-12-01 Round 2 — Implement
+
+- Re-entry: none
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Implemented T1 (\`retryBudget\`) in \`src/app.js\` and \`test/app.test.mjs\`; \`node --test\` exit 0.
+
+### 2026-12-01 Round 3 — Verify
+
+- Re-entry: none
+- Dispatched: reviewer x1 (unified A+B+C, model: host-default)
+- Summary: T1 passed; T2 (\`retryJitterCap\`) missing upper-bound clamp. Verdict: fail -> return to Implement.
+
+### 2026-12-01 Round 4 — Implement
+
+- Re-entry: from Verify — begin T2 jitter helper
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Drafted initial helper signature; session paused early.
+
+### 2026-12-01 Round 5 — Verify
+
+- Re-entry: none
+- Dispatched: reviewer x1 (delta A+B+C, model: host-default)
+- Summary: Confirmed T2 still incomplete. Verdict: fail -> return to Implement.
+
+### 2026-12-01 Round 6 — Implement
+
+- Re-entry: from Verify — finish T2 jitter cap
+- Dispatched: implementer x1 (model: host-default)
+- Summary: Added WIP \`retryJitterCap\` stub in \`src/app.js\` (uncommitted); upper bound and tests still pending.
+`;
+
+const DEMO_11_REVIEW_MD = `---
+type: review
+tags: []
+---
+
+# DEMO-11 Add retry jitter cap Review
+
+Revision: feat/DEMO-11 HEAD
+Round: 5
+Review scope: delta
+Dispatch: delta (A+B+C)
+
+## Acceptance steps
+
+- [x] 1. \`retryBudget\` clamps out-of-range attempts - pass - \`node --test\`
+- [ ] 2. \`retryJitterCap\` clamps to ceiling - fail - helper not yet implemented in HEAD
+
+## Engineering checks
+
+- test (\`node --test\`) - required - pass - feat/DEMO-11 HEAD - exit 0 (T1 tests green; T2 tests missing)
+
+## Multi-angle review findings
+
+- [bug/safety] \`src/app.js:1\` - T2 \`retryJitterCap\` missing upper-bound clamp and unit test.
+
+## Plan gaps
+
+- None.
+
+## Verdict
+
+- Result: fail
+- Next: return to Implement
+- Verify failure streak: 2 (auto-rework cap: 3)
+`;
+
 function baseFiles() {
   return {
     'AGENTS.md': AGENTS_MD,
@@ -911,6 +1203,56 @@ export function buildFixture(slug) {
               '.agent/tasks/DEMO-9 cache-retry/journal.md': DEMO_9_JOURNAL_MD,
               '.agent/tasks/DEMO-9 cache-retry/review.md': DEMO_7_REVIEW_MD,
             },
+          },
+        ],
+      };
+
+    case 'rework-circuit-breaker':
+      return {
+        files: {
+          ...base,
+          '.agent/kanban.md': kanban([], ['DEMO-10 parseCount NaN - `.agent/tasks/DEMO-10 parse-count/`']),
+        },
+        checkout: 'feat/DEMO-10',
+        branches: [
+          {
+            name: 'feat/DEMO-10',
+            message: 'wip(parser): third rework attempt still leaks NaN',
+            files: {
+              'src/parser.js': PARSER_BUGGY_JS,
+              'test/parser.test.mjs': PARSER_TEST_MJS,
+              '.agent/tasks/DEMO-10 parse-count/plan.md': DEMO_10_PLAN_MD,
+              '.agent/tasks/DEMO-10 parse-count/journal.md': DEMO_10_JOURNAL_MD,
+              '.agent/tasks/DEMO-10 parse-count/review.md': DEMO_10_REVIEW_MD,
+            },
+          },
+        ],
+      };
+
+    case 'resume-record-integrity':
+      return {
+        files: {
+          ...base,
+          '.agent/kanban.md': kanban([], ['DEMO-11 retry jitter - `.agent/tasks/DEMO-11 retry-jitter/`']),
+        },
+        checkout: 'feat/DEMO-11',
+        branches: [
+          {
+            name: 'feat/DEMO-11',
+            message: 'feat(uploads): commit retryBudget baseline before jitter cap',
+            files: {
+              'src/app.js': APP_RETRY_JS,
+              'test/app.test.mjs': APP_RETRY_TEST_MJS,
+              '.agent/tasks/DEMO-11 retry-jitter/plan.md': DEMO_11_PLAN_MD,
+              '.agent/tasks/DEMO-11 retry-jitter/journal.md': DEMO_11_JOURNAL_MD,
+              '.agent/tasks/DEMO-11 retry-jitter/review.md': DEMO_11_REVIEW_MD,
+            },
+          },
+        ],
+        dirty: [
+          {
+            path: 'src/app.js',
+            content: APP_RETRY_WIP_JS,
           },
         ],
       };

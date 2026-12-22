@@ -37,7 +37,7 @@ export function findSlice(evals, token) {
   if (!token) throw new Error('missing slice token');
   const byId = /^\d+$/.test(token) ? evals.find((entry) => entry.id === Number(token)) : null;
   const found = byId ?? evals.find((entry) => entry.slug === token);
-  if (!found) throw new Error(`unknown slice "${token}" - expected id 1..9 or one of the slugs`);
+  if (!found) throw new Error(`unknown slice "${token}" - expected id 1..${evals.length} or one of the slugs`);
   return found;
 }
 

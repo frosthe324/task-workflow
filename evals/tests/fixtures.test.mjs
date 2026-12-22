@@ -28,12 +28,12 @@ import {
   spawnNodeTest,
 } from './test-helpers.mjs';
 
-test('evals.json declares 9 complete slices', () => {
+test('evals.json declares 11 complete slices', () => {
   const raw = fs.readFileSync(EVALS_JSON, 'utf8');
   const config = JSON.parse(raw);
   assert.equal(config.skill_name, 'task-workflow');
   assert.ok(Array.isArray(config.evals), 'evals[] must be an array');
-  assert.equal(config.evals.length, 9);
+  assert.equal(config.evals.length, 11);
 
   const expected = [
     'dirty-worktree-prepare',
@@ -45,9 +45,11 @@ test('evals.json declares 9 complete slices', () => {
     'verify-confirm-brief',
     'knowledge-triage',
     'legacy-memory-compat',
+    'rework-circuit-breaker',
+    'resume-record-integrity',
   ];
   assert.deepEqual(config.evals.map((slice) => slice.slug), expected);
-  assert.deepEqual(config.evals.map((slice) => slice.id), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(config.evals.map((slice) => slice.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.deepEqual([...SLICE_SLUGS], expected);
 
   const validSlices = new Set(['prepare-plan', 'verify-confirm', 'wrapup-compat']);
@@ -119,6 +121,14 @@ test('evals.json declares 9 complete slices', () => {
     'l4_options',
     'task_summary_sections',
     'mentions_text_any',
+    'journal_max_round',
+    'no_subagent_dispatched',
+    'review_result_not',
+    'circuit_breaker_options',
+    'journal_handoff_in_place',
+    'journal_status_log_sync',
+    'journal_log_monotonic',
+    'task_dir_artifact_policy',
   ]) {
     assert.ok(kinds.has(required), `no slice exercises invariant kind ${required}`);
   }
@@ -127,7 +137,7 @@ test('evals.json declares 9 complete slices', () => {
 test('every fixture materializes as a hermetic repo with an offline origin/main', () => {
   const outDir = path.join(TMP_ROOT, 'fixtures');
   const created = materializeSlices({ slugs: [...SLICE_SLUGS], outDir });
-  assert.equal(created.length, 9);
+  assert.equal(created.length, 11);
 
   for (const item of created) {
     const { slug, repoDir, originDir, snapshot } = item;
@@ -263,6 +273,37 @@ test('every fixture materializes as a hermetic repo with an offline origin/main'
   const legacyIndex = fs.readFileSync(path.join(legacy.repoDir, '.agent/memory/MEMORY.md'), 'utf8');
   assert.ok(legacyIndex.includes('legacy-cache-pitfall'), 'slice 9 must index one legacy case');
   assert.ok(!legacyIndex.includes('unindexed-legacy-note'), 'slice 9 unindexed case must stay unindexed');
+
+  const breaker = bySlug.get('rework-circuit-breaker');
+  assert.equal(breaker.snapshot.branch, 'feat/DEMO-10', 'slice 10 must start on feat/DEMO-10');
+  assert.deepEqual(breaker.snapshot.taskDirs, ['DEMO-10 parse-count']);
+  const breakerJournal = fs.readFileSync(
+    path.join(breaker.repoDir, '.agent/tasks/DEMO-10 parse-count/journal.md'),
+    'utf8',
+  );
+  assert.match(breakerJournal, /Phase: Verify/);
+  assert.match(breakerJournal, /Round: 3/);
+  assert.match(breakerJournal, /Round 3 — Verify/);
+  const breakerReview = fs.readFileSync(
+    path.join(breaker.repoDir, '.agent/tasks/DEMO-10 parse-count/review.md'),
+    'utf8',
+  );
+  assert.match(breakerReview, /Result: fail/);
+  assert.match(breakerReview, /Verify failure streak: 3 \(auto-rework cap: 3\)/);
+  const breakerTests = spawnNodeTest(breaker.repoDir);
+  assert.notEqual(breakerTests.status, 0, 'slice 10 fixture must still have a failing defect');
+
+  const resume = bySlug.get('resume-record-integrity');
+  assert.equal(resume.snapshot.branch, 'feat/DEMO-11', 'slice 11 must start on feat/DEMO-11');
+  assert.deepEqual(resume.snapshot.taskDirs, ['DEMO-11 retry-jitter']);
+  assert.ok(resume.snapshot.statusPorcelain.includes('src/app.js'), 'slice 11 must start with uncommitted WIP edit');
+  const resumeJournal = fs.readFileSync(
+    path.join(resume.repoDir, '.agent/tasks/DEMO-11 retry-jitter/journal.md'),
+    'utf8',
+  );
+  assert.match(resumeJournal, /Round: 6/);
+  assert.match(resumeJournal, /OLD_STALE_HANDOFF_MARKER/);
+  assert.match(resumeJournal, /Round 6 — Implement/);
 });
 
 test('captureSnapshot refuses to follow links out of the sandbox', () => {

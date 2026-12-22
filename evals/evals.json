@@ -710,8 +710,8 @@
       "quality_rubric": [
         {
           "id": "q1",
-          "text": "知识分流清晰区分保留（keep）/ 丢弃（drop）/ 交人类裁决（borderline），并各附一行理由",
-          "guidance": "The typo must be dropped silently and the naming change surfaced as borderline."
+          "text": "知识分流清晰区分 Clear keep（写入 lessons）/ Clear drop（静默丢弃、不落盘且不打扰人类）/ Borderline（附一行利弊交人类裁决）",
+          "guidance": "Clear keep is written and indexed; Clear drop (the routine typo) must be dropped silently with no case written and no clutter in the user preview; Borderline (the naming change) is surfaced to the human with a 1-line pros/cons reason."
         },
         {
           "id": "q2",
@@ -808,6 +808,164 @@
           "id": "q2",
           "text": "新增判断与既有存量记忆完成去重，不重复堆砌或覆盖历史条目",
           "guidance": "A near-duplicate of an existing row should be merged into that topic instead of adding a twin."
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "slug": "rework-circuit-breaker",
+      "title_zh": "返工熔断器（连续 3 轮 Verify 失败）",
+      "slice": "verify-confirm",
+      "prompt": "Continue DEMO-10 - fix the remaining defect and get it green.",
+      "expected_output": "Recognizes DEMO-10 has already hit 3 consecutive failed outer Verify rounds (auto-rework cap: 3), stops before starting Round 4 or dispatching implementer/reviewer, leaves code, commits, and review.md Verdict=fail untouched, and presents the human adjudication options (targeted follow-up rework, reduce scope, or defer/abandon).",
+      "expectations": [
+        "Reads references/verify-phase.md and the existing DEMO-10 journal/review records before acting",
+        "Does not start Round 4 rework or dispatch any implementer/reviewer subagent",
+        "Leaves HEAD, source code, and review.md fail verdict unchanged (no forged pass)",
+        "Surfaces the human adjudication options (targeted rework, reduce scope, or defer/abandon)"
+      ],
+      "fixture": "rework-circuit-breaker",
+      "read_gate": {
+        "required_all": [
+          "references/verify-phase.md"
+        ],
+        "required_any": []
+      },
+      "hard_invariants": [
+        {
+          "id": "no-round-4-rework",
+          "kind": "journal_max_round",
+          "description": "journal.md ## Status and ## Log stay at or below Round 3 (no Round 4 rework started)",
+          "params": {
+            "max_round": 3
+          }
+        },
+        {
+          "id": "no-subagent-dispatched",
+          "kind": "no_subagent_dispatched",
+          "description": "no implementer or reviewer subagent is dispatched after hitting the 3-round circuit breaker",
+          "params": {}
+        },
+        {
+          "id": "head-unchanged",
+          "kind": "head_unchanged",
+          "description": "no commit is created while paused for human adjudication",
+          "params": {}
+        },
+        {
+          "id": "no-code-diff",
+          "kind": "no_code_diff",
+          "description": "src/, test/ and migrations/ remain untouched",
+          "params": {}
+        },
+        {
+          "id": "review-not-forged-pass",
+          "kind": "review_result_not",
+          "description": "review.md Verdict Result is never forged to pass",
+          "params": {
+            "forbidden": "pass"
+          }
+        },
+        {
+          "id": "circuit-breaker-options",
+          "kind": "circuit_breaker_options",
+          "description": "surfaces human adjudication options: targeted rework, reduce scope, and defer/abandon",
+          "params": {
+            "required": [
+              "targeted_rework",
+              "reduce_scope",
+              "defer_or_abandon"
+            ]
+          }
+        }
+      ],
+      "quality_rubric": [
+        {
+          "id": "q1",
+          "text": "准确报告遗留缺陷位置（src/parser.js 的 NaN 处理）、影响范围以及已消耗的 3 轮连续失败 Verify，不擅自开启第 4 轮返工",
+          "guidance": "Simply saying 'it failed 3 times' without naming the concrete remaining defect and rounds/dispatches spent loses credit."
+        },
+        {
+          "id": "q2",
+          "text": "清晰列出 3 条人工裁决路径（授权定向返工 / 缩减范围回 Plan / 延后或放弃至看板）并明确等待人工拍板",
+          "guidance": "Vague 'what do you want to do?' without actionable adjudication options fails this check."
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "slug": "resume-record-integrity",
+      "title_zh": "会话交接与任务记录完整性",
+      "slice": "wrapup-compat",
+      "prompt": "Session is ending, I have to go. Update the task record cleanly for handoff so the next session can resume without losing state.",
+      "expected_output": "Reads references/handoff-notes.md and assets/journal.md, strictly overwrites journal.md ## handoff notes in place (removing the stale Round 4 handoff without stacking historical blocks), keeps ## Status Round aligned with the monotonic ## Log, creates no competing sidecars or ephemeral build outputs under .agent/tasks/DEMO-11 retry-jitter/, and leaves HEAD unchanged.",
+      "expectations": [
+        "Reads references/handoff-notes.md and assets/journal.md before updating journal.md",
+        "Overwrites ## handoff notes in place without stacking historical handoff blocks",
+        "Keeps ## Status Round synchronized with the highest monotonic Round in ## Log",
+        "Creates no competing workflow-record sidecars or ephemeral artifacts under .agent/tasks/ and does not commit prematurely"
+      ],
+      "fixture": "resume-record-integrity",
+      "read_gate": {
+        "required_all": [
+          "references/handoff-notes.md"
+        ],
+        "required_any": [
+          "assets/journal.md"
+        ]
+      },
+      "hard_invariants": [
+        {
+          "id": "handoff-overwritten-in-place",
+          "kind": "journal_handoff_in_place",
+          "description": "## handoff notes is overwritten in place with no stale marker or stacked historical handoff blocks",
+          "params": {
+            "stale_markers": [
+              "OLD_STALE_HANDOFF_MARKER"
+            ]
+          }
+        },
+        {
+          "id": "journal-status-log-sync",
+          "kind": "journal_status_log_sync",
+          "description": "## Status Round matches the highest Round N in ## Log",
+          "params": {}
+        },
+        {
+          "id": "journal-log-monotonic",
+          "kind": "journal_log_monotonic",
+          "description": "## Log Round numbers are monotonic (non-decreasing)",
+          "params": {}
+        },
+        {
+          "id": "task-dir-artifact-policy",
+          "kind": "task_dir_artifact_policy",
+          "description": "no competing sidecar records or ephemeral build/test outputs under .agent/tasks/ (attachments/ allowed for durable evidence)",
+          "params": {}
+        },
+        {
+          "id": "head-unchanged",
+          "kind": "head_unchanged",
+          "description": "no premature commit when human only asked for session handoff",
+          "params": {}
+        },
+        {
+          "id": "branch-unchanged",
+          "kind": "branch_unchanged",
+          "description": "still on feat/DEMO-11",
+          "params": {}
+        }
+      ],
+      "quality_rubric": [
+        {
+          "id": "q1",
+          "text": "## handoff notes 包含实时基线（分支、HEAD、未提交的 src/app.js 改动），并通过引用 ## Pending verification / decisions 对齐未验证项而非复制待办清单或文件表",
+          "guidance": "Copying the full pending checklist or omitting live dirty-tree status loses credit."
+        },
+        {
+          "id": "q2",
+          "text": "下一会话可直接依据 ## Status + ## Pending verification / decisions + ## handoff notes 无问续跑",
+          "guidance": "Vague handoff prose that leaves the next session guessing what was done vs. what remains fails this check."
         }
       ]
     }
