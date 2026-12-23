@@ -83,21 +83,7 @@ Running `start task PROJ-123` walks through four focused checkpoints:
 Human interruption stays limited to high-value gates: requirement ambiguity, `L2`/`L3`
 plan approval, `L4` escalation, and local confirmation before Wrap-up & Submit.
 
-```mermaid
-flowchart TD
-    START{"New or resumed?"}
-    START -->|New| PREPARE["Prepare: intake -> align base"]
-    START -->|Resume| RESUME["Re-enter phase in journal.md"]
-    PREPARE --> PLAN["Plan: clarify -> explore -> rate L1-L4"]
-    PLAN -->|L1| IMPL["Implement: clean tree & task branch -> code -> hard gate (format/lint/build/test)"]
-    PLAN -->|L2/L3| GATE["Human plan approval"] --> IMPL
-    PLAN -->|L4| ESCALATE["Hand back to human: abandon, reduce to L1-L3, or split"]
-    IMPL --> VERIFY["Verify: isolated 3-lens reviewers (delta re-review + 3-round breaker)"]
-    VERIFY -->|Issue / gap| REWORK["Re-enter earliest phase (Implement or Plan)"]
-    VERIFY -->|Pass| CONFIRM{"Terminal task brief -> Human confirms?"}
-    CONFIRM -->|Adjust| REWORK
-    CONFIRM -->|Approved| CLOSE["Wrap-up (lessons, architecture/ADR, CHANGELOG) -> Submit (commit, Draft PR/MR)"]
-```
+![task-workflow core pipeline and satellite steps](./docs/assets/workflow.svg)
 
 ### Complexity Governance (`L1`–`L4`)
 

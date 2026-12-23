@@ -49,21 +49,7 @@ start task <ticket-id-or-slug>
 
 将人类打断严格收敛到高价值决策门控：需求歧义澄清、`L2`/`L3` 计划审批、`L4` 升级交接，以及 Wrap-up & Submit 前的本地确认。
 
-```mermaid
-flowchart TD
-    START{"新建还是恢复任务？"}
-    START -->|新建| PREPARE["Prepare：任务接入 -> 对齐 Git 基线"]
-    START -->|恢复| RESUME["按 journal.md 重入当前阶段"]
-    PREPARE --> PLAN["Plan：需求澄清 -> 代码探索 -> L1-L4 定级"]
-    PLAN -->|L1| IMPL["Implement：干净工作树与任务分支 -> 编码 -> 硬门禁（format/lint/build/test）"]
-    PLAN -->|L2/L3| GATE["人类审批计划"] --> IMPL
-    PLAN -->|L4| ESCALATE["交还人类：放弃、降级至 L1-L3 或拆分"]
-    IMPL --> VERIFY["Verify：独立三视角 reviewer（增量复核 + 3 轮熔断）"]
-    VERIFY -->|存在问题 / 缺口| REWORK["回到最早受影响阶段（Implement 或 Plan）"]
-    VERIFY -->|通过| CONFIRM{"终端确认简报 -> 人类确认？"}
-    CONFIRM -->|需要调整| REWORK
-    CONFIRM -->|确认通过| CLOSE["Wrap-up（lessons、architecture/ADR、CHANGELOG）-> Submit（提交、Draft PR/MR）"]
-```
+![task-workflow 核心流程与卫星步骤](./docs/assets/workflow.zh-CN.svg)
 
 ### 复杂度分级治理（`L1`–`L4`）
 

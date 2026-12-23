@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="440" viewBox="0 0 1120 440" role="img" aria-labelledby="title desc">
+  <title id="title">Task Workflow · Core Pipeline</title>
+  <desc id="desc">Clean horizontal diagram of the six core phases (Prepare, Plan, Implement, Verify, Confirm, Closeout), with resume, human gates, and rework breaker above, and concise satellite steps below.</desc>
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 16px; font-weight: 700; fill: #F0F6FC; }
+      .legend { font-size: 11px; fill: #9198A1; }
+      .num-blue { font-size: 10.5px; font-weight: 700; fill: #58A6FF; letter-spacing: 0.5px; }
+      .num-amber { font-size: 10.5px; font-weight: 700; fill: #E3B341; letter-spacing: 0.5px; }
+      .num-green { font-size: 10.5px; font-weight: 700; fill: #3FB950; letter-spacing: 0.5px; }
+      .node-title { font-size: 15px; font-weight: 700; fill: #F0F6FC; }
+      .node-sub { font-size: 11.5px; fill: #9198A1; }
+      .node-sub-sm { font-size: 9.8px; fill: #9198A1; }
+      .top-title { font-size: 12px; font-weight: 600; fill: #F0F6FC; }
+      .top-sub { font-size: 10.5px; fill: #9198A1; }
+      .pill { font-size: 10.5px; fill: #C9D1D9; }
+      .edge-label { font-size: 10px; font-weight: 600; }
+    </style>
+    <marker id="arr-main" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#8B949E"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D29922"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#F85149"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#6E7681"/>
+    </marker>
+  </defs>
+
+  <!-- Card Surface (neutral dark slate: blends into dark mode, clean card in light mode) -->
+  <rect x="1" y="1" width="1118" height="438" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header & Legend -->
+  <text x="32" y="36" class="font title">Task Workflow · Core Pipeline</text>
+  <g transform="translate(612, 25)">
+    <rect x="0" y="0" width="10" height="10" rx="2.5" fill="#1C2433" stroke="#388BFD" stroke-width="1.5"/>
+    <text x="16" y="9" class="font legend">Core Phase</text>
+
+    <rect x="88" y="0" width="10" height="10" rx="2.5" fill="#272013" stroke="#D29922" stroke-width="1.5"/>
+    <text x="104" y="9" class="font legend">Human Gate</text>
+
+    <rect x="184" y="0" width="10" height="10" rx="2.5" fill="#2A1618" stroke="#F85149" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <text x="200" y="9" class="font legend">Rework / Breaker</text>
+
+    <rect x="304" y="0" width="10" height="10" rx="2.5" fill="#13261B" stroke="#3FB950" stroke-width="1.5"/>
+    <text x="320" y="9" class="font legend">Closeout</text>
+
+    <rect x="382" y="0" width="10" height="10" rx="2.5" fill="#1F242C" stroke="#30363D" stroke-width="1.2"/>
+    <text x="398" y="9" class="font legend">Satellite</text>
+  </g>
+
+  <!-- ================= TOP LANE: GATES & CONTROL FLOW ================= -->
+
+  <!-- Resume -->
+  <rect x="32" y="66" width="150" height="48" rx="8" fill="#1F242C" stroke="#484F58" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="107" y="86" text-anchor="middle" class="font top-title">Resume</text>
+  <text x="107" y="103" text-anchor="middle" class="font top-sub">Re-enter via journal.md</text>
+  <line x1="107" y1="114" x2="107" y2="188" stroke="#6E7681" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-slate)"/>
+
+  <!-- L4 Handback -->
+  <rect x="212" y="66" width="150" height="48" rx="8" fill="#2A1618" stroke="#F85149" stroke-width="1.4"/>
+  <text x="287" y="86" text-anchor="middle" class="font top-title" fill="#FFA198">L4 Handback</text>
+  <text x="287" y="103" text-anchor="middle" class="font top-sub">Abandon / reduce / split</text>
+  <line x1="264" y1="202" x2="264" y2="120" stroke="#F85149" stroke-width="1.5" marker-end="url(#arr-red)"/>
+  <rect x="250" y="150" width="28" height="16" rx="8" fill="#2A1618" stroke="#F85149" stroke-width="1"/>
+  <text x="264" y="161" text-anchor="middle" class="font edge-label" fill="#FFA198">L4</text>
+
+  <!-- L2/L3 Human Plan Gate -->
+  <rect x="392" y="66" width="154" height="48" rx="8" fill="#272013" stroke="#D29922" stroke-width="1.5"/>
+  <text x="469" y="86" text-anchor="middle" class="font top-title" fill="#F2CC60">Human Plan Gate</text>
+  <text x="469" y="103" text-anchor="middle" class="font top-sub">L2 approve · L3 risk review</text>
+  <path d="M 314 202 L 314 140 Q 314 132 322 132 L 432 132 Q 440 132 440 124 L 440 120" fill="none" stroke="#D29922" stroke-width="1.5" marker-end="url(#arr-amber)"/>
+  <rect x="342" y="124" width="48" height="16" rx="8" fill="#272013" stroke="#D29922" stroke-width="1"/>
+  <text x="366" y="135" text-anchor="middle" class="font edge-label" fill="#F2CC60">L2 / L3</text>
+
+  <!-- Rework & Breaker -->
+  <rect x="596" y="66" width="286" height="48" rx="8" fill="#2A1618" stroke="#F85149" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="739" y="86" text-anchor="middle" class="font top-title" fill="#FFA198">Rework Loop · 3-Round Breaker</text>
+  <text x="739" y="103" text-anchor="middle" class="font top-sub">Re-enter Implement / Plan · delta review</text>
+
+  <!-- Verify & Confirm -> Rework -->
+  <line x1="651" y1="202" x2="651" y2="120" stroke="#F85149" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+  <rect x="628" y="150" width="46" height="16" rx="8" fill="#2A1618" stroke="#F85149" stroke-width="1"/>
+  <text x="651" y="161" text-anchor="middle" class="font edge-label" fill="#FFA198">Issues</text>
+
+  <line x1="831" y1="202" x2="831" y2="120" stroke="#F85149" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+  <rect x="807" y="150" width="48" height="16" rx="8" fill="#2A1618" stroke="#F85149" stroke-width="1"/>
+  <text x="831" y="161" text-anchor="middle" class="font edge-label" fill="#FFA198">Adjust</text>
+
+  <!-- Rework return lines -->
+  <path d="M 596 90 L 570 90 Q 562 90 562 98 L 562 162 Q 562 170 554 170 L 460 170 Q 452 170 452 178 L 452 196" fill="none" stroke="#F85149" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+  <path d="M 452 170 L 348 170 Q 340 170 340 178 L 340 196" fill="none" stroke="#F85149" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+
+  <!-- Amber Approved line with clean bridge -->
+  <line x1="494" y1="162" x2="494" y2="178" stroke="#161B22" stroke-width="6"/>
+  <line x1="494" y1="114" x2="494" y2="196" stroke="#D29922" stroke-width="1.5" marker-end="url(#arr-amber)"/>
+  <rect x="466" y="138" width="56" height="16" rx="8" fill="#272013" stroke="#D29922" stroke-width="1"/>
+  <text x="494" y="149" text-anchor="middle" class="font edge-label" fill="#F2CC60">Approved</text>
+
+  <!-- ================= MAIN PIPELINE (6 CORE PHASES) ================= -->
+
+  <rect x="20" y="190" width="1080" height="106" rx="12" fill="#0D1117" fill-opacity="0.6" stroke="#21262D" stroke-width="1"/>
+
+  <!-- 01 Prepare -->
+  <rect x="32" y="202" width="150" height="82" rx="10" fill="#1C2433" stroke="#388BFD" stroke-width="1.6"/>
+  <text x="46" y="224" class="mono num-blue">01</text>
+  <text x="46" y="247" class="font node-title">Prepare</text>
+  <text x="46" y="266" class="font node-sub">Intake · align base</text>
+
+  <!-- 02 Plan -->
+  <rect x="212" y="202" width="150" height="82" rx="10" fill="#1C2433" stroke="#388BFD" stroke-width="1.6"/>
+  <text x="226" y="224" class="mono num-blue">02</text>
+  <text x="226" y="247" class="font node-title">Plan</text>
+  <text x="226" y="266" class="font node-sub">Explore · rate task</text>
+
+  <!-- 03 Implement -->
+  <rect x="392" y="202" width="154" height="82" rx="10" fill="#1C2433" stroke="#388BFD" stroke-width="1.6"/>
+  <text x="403" y="224" class="mono num-blue">03</text>
+  <text x="403" y="247" class="font node-title">Implement</text>
+  <text x="403" y="266" class="font node-sub-sm">Branch | worktree · code · test</text>
+
+  <!-- 04 Verify -->
+  <rect x="576" y="202" width="150" height="82" rx="10" fill="#1C2433" stroke="#388BFD" stroke-width="1.6"/>
+  <text x="590" y="224" class="mono num-blue">04</text>
+  <text x="590" y="247" class="font node-title">Verify</text>
+  <text x="590" y="266" class="font node-sub">Isolated 3-lens review</text>
+
+  <!-- 05 Confirm -->
+  <rect x="756" y="202" width="150" height="82" rx="10" fill="#272013" stroke="#D29922" stroke-width="1.8"/>
+  <text x="770" y="224" class="mono num-amber">05 · HUMAN</text>
+  <text x="770" y="247" class="font node-title">Confirm</text>
+  <text x="770" y="266" class="font node-sub">Task brief · human OK</text>
+
+  <!-- 06 Closeout -->
+  <rect x="936" y="202" width="156" height="82" rx="10" fill="#13261B" stroke="#3FB950" stroke-width="1.8"/>
+  <text x="948" y="224" class="mono num-green">06 · CLOSEOUT</text>
+  <text x="948" y="247" class="font node-title" font-size="14">Wrap-up &amp; Submit</text>
+  <text x="948" y="266" class="font node-sub">Distill · Draft PR/MR</text>
+
+  <!-- Main horizontal arrows -->
+  <line x1="182" y1="243" x2="206" y2="243" stroke="#8B949E" stroke-width="1.8" marker-end="url(#arr-main)"/>
+
+  <line x1="362" y1="243" x2="386" y2="243" stroke="#3FB950" stroke-width="1.8" marker-end="url(#arr-main)"/>
+  <text x="377" y="233" text-anchor="middle" class="font edge-label" fill="#3FB950">L1</text>
+
+  <line x1="546" y1="243" x2="570" y2="243" stroke="#8B949E" stroke-width="1.8" marker-end="url(#arr-main)"/>
+
+  <line x1="726" y1="243" x2="750" y2="243" stroke="#8B949E" stroke-width="1.8" marker-end="url(#arr-main)"/>
+  <text x="741" y="233" text-anchor="middle" class="font edge-label" fill="#3FB950">Pass</text>
+
+  <line x1="906" y1="243" x2="930" y2="243" stroke="#8B949E" stroke-width="1.8" marker-end="url(#arr-main)"/>
+  <text x="921" y="233" text-anchor="middle" class="font edge-label" fill="#3FB950">OK</text>
+
+  <!-- ================= BOTTOM LANE: LIGHTWEIGHT SATELLITE PILLS ================= -->
+
+  <g stroke="#30363D" stroke-width="1.3" stroke-dasharray="3 3">
+    <line x1="107" y1="284" x2="107" y2="332"/>
+    <line x1="287" y1="284" x2="287" y2="332"/>
+    <line x1="469" y1="284" x2="469" y2="332"/>
+    <line x1="651" y1="284" x2="651" y2="332"/>
+    <line x1="831" y1="284" x2="831" y2="332"/>
+    <line x1="1012" y1="284" x2="1012" y2="332"/>
+  </g>
+
+  <!-- Col 1 satellites -->
+  <rect x="32" y="332" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="107" y="351" text-anchor="middle" class="font pill">Prompt / Jira / kanban</text>
+  <rect x="32" y="370" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="107" y="389" text-anchor="middle" class="font pill">Align origin mainline</text>
+
+  <!-- Col 2 satellites -->
+  <rect x="212" y="332" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="287" y="351" text-anchor="middle" class="font pill">Clarify requirements</text>
+  <rect x="212" y="370" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="287" y="389" text-anchor="middle" class="font pill">Draft plan</text>
+
+  <!-- Col 3 satellites -->
+  <rect x="392" y="332" width="154" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="469" y="351" text-anchor="middle" class="font pill">Isolated implementer</text>
+  <rect x="392" y="370" width="154" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="469" y="389" text-anchor="middle" class="font pill">Hard gate checks</text>
+
+  <!-- Col 4 satellites -->
+  <rect x="576" y="332" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="651" y="351" text-anchor="middle" class="font pill">L3 3-way parallel</text>
+  <rect x="576" y="370" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="651" y="389" text-anchor="middle" class="font pill">Cross-model routing</text>
+
+  <!-- Col 5 satellites -->
+  <rect x="756" y="332" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="831" y="351" text-anchor="middle" class="font pill">Formatted task brief</text>
+  <rect x="756" y="370" width="150" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="831" y="389" text-anchor="middle" class="font pill">Revisions -> rework loop</text>
+
+  <!-- Col 6 satellites -->
+  <rect x="936" y="332" width="152" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="1012" y="351" text-anchor="middle" class="font pill">Lessons · Opt-in ADR</text>
+  <rect x="936" y="370" width="152" height="30" rx="7" fill="#1F242C" stroke="#30363D" stroke-width="1"/>
+  <text x="1012" y="389" text-anchor="middle" class="font pill">CHANGELOG · Draft PR/MR</text>
+</svg>
